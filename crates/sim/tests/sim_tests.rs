@@ -307,12 +307,15 @@ fn scripted_input_log_reaches_exit_under_soroban_tick_budget() {
         state.exit_tick
     );
 
-    // Replaying the exact recorded input log must yield the bit-identical state and hash.
+    // Replaying the exact recorded input log must yield the bit-identical state and hash,
+    // and match the golden wasm32 browser digest bit-for-bit.
     let replayed = replay(&world, &inputs);
     assert_eq!(replayed, state);
     assert_eq!(state_hash(&replayed), state_hash(&state));
+    assert_eq!(state.exit_tick, 239);
+    assert_eq!(state_hash(&replayed), 0x527e_0810_6605_0051);
     let hex = hash_to_hex_bytes(state_hash(&replayed));
-    assert_eq!(hex.len(), 16);
+    assert_eq!(&hex, b"527e081066050051");
 }
 
 #[test]
