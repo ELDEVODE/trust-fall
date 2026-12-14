@@ -1,4 +1,11 @@
-import { Application, Container, FillGradient, Graphics, Text, TextStyle } from 'pixi.js';
+import {
+  Application,
+  Container,
+  FillGradient,
+  Graphics,
+  Text,
+  TextStyle,
+} from 'pixi.js';
 
 import {
   INPUT_JUMP,
@@ -269,11 +276,18 @@ export class RunScene {
     this.starsLayer = new Container();
     for (let i = 0; i < world.stars.length; i++) {
       const star = world.stars[i];
-      const platform = this.buildStarPlatform(star.x, star.y, world.starLedgeHalfWPx);
+      const platform = this.buildStarPlatform(
+        star.x,
+        star.y,
+        world.starLedgeHalfWPx,
+      );
       this.starsLayer.addChild(platform);
 
       if (i === world.startStar) {
-        const sign = this.buildStartSign(star.x - world.starLedgeHalfWPx * 0.42, star.y);
+        const sign = this.buildStartSign(
+          star.x - world.starLedgeHalfWPx * 0.42,
+          star.y,
+        );
         this.starsLayer.addChild(sign);
       }
       if (i === world.exitStar) {
@@ -374,14 +388,22 @@ export class RunScene {
       if (isSparkle) {
         const r = 6 + nextRand() * 4;
         g.poly([
-          0, -r,
-          r * 0.22, -r * 0.22,
-          r, 0,
-          r * 0.22, r * 0.22,
-          0, r,
-          -r * 0.22, r * 0.22,
-          -r, 0,
-          -r * 0.22, -r * 0.22,
+          0,
+          -r,
+          r * 0.22,
+          -r * 0.22,
+          r,
+          0,
+          r * 0.22,
+          r * 0.22,
+          0,
+          r,
+          -r * 0.22,
+          r * 0.22,
+          -r,
+          0,
+          -r * 0.22,
+          -r * 0.22,
         ]).fill({ color: 0xdff5ff, alpha: 0.72 });
       } else {
         const r = 1 + nextRand() * 1.8;
@@ -400,7 +422,11 @@ export class RunScene {
     return layer;
   }
 
-  private buildStarPlatform(x: number, y: number, ledgeHalfW: number): Container {
+  private buildStarPlatform(
+    x: number,
+    y: number,
+    ledgeHalfW: number,
+  ): Container {
     const container = new Container();
     container.position.set(x, y);
 
@@ -432,9 +458,13 @@ export class RunScene {
       .fill({ color: 0xb8c8da })
       .stroke({ width: 1.5, color: 0x3b4d63 });
     // Crisp bright top edge
-    ledge.roundRect(-ledgeHalfW + 1, 1, ledgeW - 2, 4, 2).fill({ color: 0xeaf3fa });
+    ledge
+      .roundRect(-ledgeHalfW + 1, 1, ledgeW - 2, 4, 2)
+      .fill({ color: 0xeaf3fa });
     // Underside shading
-    ledge.rect(-ledgeHalfW + 2, ledgeH - 3.5, ledgeW - 4, 2.5).fill({ color: 0x7b8fa6 });
+    ledge
+      .rect(-ledgeHalfW + 2, ledgeH - 3.5, ledgeW - 4, 2.5)
+      .fill({ color: 0x7b8fa6 });
     // Subtle stone/metal seam lines like run-phase-target.jpg
     ledge
       .moveTo(-ledgeHalfW * 0.35, 1)
@@ -466,7 +496,10 @@ export class RunScene {
     const g = new Graphics();
 
     // Soft ice-blue beam glow
-    g.roundRect(-2, -3, length + 4, trussH + 6, 6).fill({ color: 0x4cc9ff, alpha: 0.16 });
+    g.roundRect(-2, -3, length + 4, trussH + 6, 6).fill({
+      color: 0x4cc9ff,
+      alpha: 0.16,
+    });
 
     // Cross-bracing X bays along the length
     const bayWidth = 24;
@@ -540,8 +573,12 @@ export class RunScene {
 
     // Outer golden glow
     this.portalGlowGfx = new Graphics();
-    this.portalGlowGfx.ellipse(0, -46, 42, 54).fill({ color: 0xffc940, alpha: 0.16 });
-    this.portalGlowGfx.ellipse(0, -46, 30, 42).fill({ color: 0xffdf70, alpha: 0.24 });
+    this.portalGlowGfx
+      .ellipse(0, -46, 42, 54)
+      .fill({ color: 0xffc940, alpha: 0.16 });
+    this.portalGlowGfx
+      .ellipse(0, -46, 30, 42)
+      .fill({ color: 0xffdf70, alpha: 0.24 });
     container.addChild(this.portalGlowGfx);
 
     // Gold swirling vortex arcs (rotated continuously in handleFrame)
@@ -762,7 +799,8 @@ export class RunScene {
     // Cosmetic animations (background twinkle, golden exit swirl, falling ice shards).
     for (const star of this.twinkles) {
       star.gfx.alpha =
-        star.baseAlpha * (0.55 + 0.45 * Math.sin(this.elapsedSec * star.speed + star.phase));
+        star.baseAlpha *
+        (0.55 + 0.45 * Math.sin(this.elapsedSec * star.speed + star.phase));
     }
     this.portalSwirlContainer.scale.set(
       0.96 + 0.05 * Math.sin(this.elapsedSec * 4.2),

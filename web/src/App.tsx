@@ -3,7 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import './App.css';
 import { RunScene, type HudState, type RoundEndSummary } from './game/RunScene';
 
-function formatCountdown(tick: number, maxTicks: number, tickRate: number): string {
+function formatCountdown(
+  tick: number,
+  maxTicks: number,
+  tickRate: number,
+): string {
   const remainingTicks = Math.max(0, maxTicks - tick);
   const remainingSec = Math.ceil(remainingTicks / tickRate);
   const mins = Math.floor(remainingSec / 60);
@@ -67,7 +71,8 @@ export default function App() {
   }, []);
 
   const timerText = formatCountdown(hud.tick, hud.maxTicks, hud.tickRate);
-  const isLowTime = hud.maxTicks - hud.tick <= 5 * hud.tickRate && !summary?.exited;
+  const isLowTime =
+    hud.maxTicks - hud.tick <= 5 * hud.tickRate && !summary?.exited;
 
   return (
     <main className="game-shell">
@@ -85,7 +90,9 @@ export default function App() {
         </div>
 
         <div className="hud-center">
-          <div className={`round-panel ${isLowTime ? 'round-panel--urgent' : ''}`}>
+          <div
+            className={`round-panel ${isLowTime ? 'round-panel--urgent' : ''}`}
+          >
             <span className="round-label">ROUND 1/1</span>
             <span className="timer-divider" aria-hidden="true">
               ⏱
@@ -136,8 +143,14 @@ export default function App() {
 
       {summary && (
         <div className="overlay-backdrop">
-          <section className="result-card" role="dialog" aria-label="Round Result">
-            <h2 className={`result-title ${summary.exited ? 'result-title--gold' : ''}`}>
+          <section
+            className="result-card"
+            role="dialog"
+            aria-label="Round Result"
+          >
+            <h2
+              className={`result-title ${summary.exited ? 'result-title--gold' : ''}`}
+            >
               {summary.exited ? 'Exit Reached!' : 'Time Up!'}
             </h2>
             <p className="result-subtitle">
@@ -149,15 +162,23 @@ export default function App() {
             <dl className="result-grid">
               <div className="result-row">
                 <dt>Input Log Length</dt>
-                <dd className="mono-val">{summary.inputLogLength} ticks (bytes)</dd>
+                <dd className="mono-val">
+                  {summary.inputLogLength} ticks (bytes)
+                </dd>
               </div>
               <div className="result-row">
                 <dt>Final State Hash</dt>
-                <dd className="mono-val mono-val--gold">0x{summary.stateHash}</dd>
+                <dd className="mono-val mono-val--gold">
+                  0x{summary.stateHash}
+                </dd>
               </div>
               <div className="result-row">
                 <dt>Replay Check</dt>
-                <dd className={summary.replayMatches ? 'verify-ok' : 'verify-fail'}>
+                <dd
+                  className={
+                    summary.replayMatches ? 'verify-ok' : 'verify-fail'
+                  }
+                >
                   {summary.replayMatches
                     ? '✓ Bit-identical WASM replay'
                     : `✗ Mismatch (0x${summary.replayHash})`}
@@ -174,10 +195,15 @@ export default function App() {
             </dl>
 
             <p className="console-hint">
-              Input log length and final hash have also been printed to the browser console.
+              Input log length and final hash have also been printed to the
+              browser console.
             </p>
 
-            <button type="button" className="play-again-btn" onClick={handleRestart}>
+            <button
+              type="button"
+              className="play-again-btn"
+              onClick={handleRestart}
+            >
               Play Again (R)
             </button>
           </section>

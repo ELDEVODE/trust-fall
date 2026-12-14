@@ -149,7 +149,9 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 }
 
 .restart-btn:hover {
@@ -311,7 +313,9 @@
   letter-spacing: 0.02em;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(245, 180, 42, 0.3);
-  transition: transform 120ms ease, filter 120ms ease;
+  transition:
+    transform 120ms ease,
+    filter 120ms ease;
 }
 
 .play-again-btn:hover {
