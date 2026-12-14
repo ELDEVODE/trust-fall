@@ -15,11 +15,25 @@ Everyone sees the same gold constellation briefly, redraws it from memory in sec
 ## Quickstart
 
 ```bash
-# Run deterministic simulation & 1,000-log fuzz tests
+# Run deterministic simulation, golden hash, and 1,000-log fuzz tests
 cargo test
 
 # Play a round in the browser
 cd web && bun install && bun run dev
+```
+
+### Rebuilding the WASM Package
+
+Prebuilt WASM bindings live in `web/src/sim-wasm/`. Whenever you modify `crates/sim` or `crates/sim-wasm`, rebuild them with [`wasm-pack`](https://rustwasm.github.io/wasm-pack/):
+
+```bash
+cd web && bun run build:wasm
+```
+
+You can verify that the built WASM matches native Rust bit-for-bit across all golden input logs with:
+
+```bash
+cd web && bun run check:golden
 ```
 
 ## Prior Art
