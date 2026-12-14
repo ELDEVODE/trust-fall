@@ -63,6 +63,13 @@ impl StateHasher {
     }
 }
 
+impl Default for StateHasher {
+    #[inline]
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Formats a 64-bit hash as 16 lowercase ASCII hex bytes without heap allocation.
 pub const fn hash_to_hex_bytes(hash: u64) -> [u8; 16] {
     const HEX: &[u8; 16] = b"0123456789abcdef";

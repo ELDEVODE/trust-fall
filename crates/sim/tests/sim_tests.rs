@@ -118,7 +118,11 @@ fn jump_gravity_and_star_landing() {
 fn one_way_platform_pass_through_from_below() {
     // Upper star directly above start star, within jump height (~90px up).
     let world = World::new(
-        &[Star::new(300, 400), Star::new(300, 310), Star::new(900, 400)],
+        &[
+            Star::new(300, 400),
+            Star::new(300, 310),
+            Star::new(900, 400),
+        ],
         &[],
         0,
         2,
@@ -178,14 +182,21 @@ fn walk_along_angled_real_bridges_uphill_and_downhill() {
     assert!(walked_bridge_0, "should walk up uphill bridge 0");
     assert!(reached_star_1, "should arrive smoothly at middle star 1");
     assert!(walked_bridge_1, "should walk down downhill bridge 1");
-    assert!(s.exited, "should reach exit star 2 along angled real bridges");
+    assert!(
+        s.exited,
+        "should reach exit star 2 along angled real bridges"
+    );
     assert_eq!(s.respawn_count, 0);
 }
 
 #[test]
 fn fake_bridge_breaks_immediately_stays_broken_and_runner_respawns() {
     let world = World::new(
-        &[Star::new(120, 300), Star::new(340, 300), Star::new(900, 300)],
+        &[
+            Star::new(120, 300),
+            Star::new(340, 300),
+            Star::new(900, 300),
+        ],
         &[Bridge::new(0, 1, false)],
         0,
         2,
@@ -210,7 +221,10 @@ fn fake_bridge_breaks_immediately_stays_broken_and_runner_respawns() {
         }
     }
 
-    assert!(broke_tick.is_some(), "fake bridge must break when stepped on");
+    assert!(
+        broke_tick.is_some(),
+        "fake bridge must break when stepped on"
+    );
     assert_eq!(s.respawn_count, 1, "falling runner must respawn at start");
     assert_eq!(s.x, 120 * FP);
     assert_eq!(s.y, 300 * FP);
@@ -227,7 +241,11 @@ fn fake_bridge_breaks_immediately_stays_broken_and_runner_respawns() {
 #[test]
 fn fake_bridge_breaks_when_landed_on_from_air() {
     let world = World::new(
-        &[Star::new(120, 260), Star::new(340, 260), Star::new(900, 260)],
+        &[
+            Star::new(120, 260),
+            Star::new(340, 260),
+            Star::new(900, 260),
+        ],
         &[Bridge::new(0, 1, false)],
         0,
         2,
@@ -244,19 +262,28 @@ fn fake_bridge_breaks_when_landed_on_from_air() {
         };
         s = step(&world, &s, input);
         if s.is_bridge_broken(0) {
-            assert!(!s.on_ground, "must fall right through fake bridge on air landing");
+            assert!(
+                !s.on_ground,
+                "must fall right through fake bridge on air landing"
+            );
             assert_eq!(s.fakes_triggered, 1);
             break;
         }
     }
-    assert!(s.is_bridge_broken(0), "fake bridge should break when landed on from air");
+    assert!(
+        s.is_bridge_broken(0),
+        "fake bridge should break when landed on from air"
+    );
 }
 
 #[test]
 fn hardcoded_constellation_structure_is_valid() {
     let world = hardcoded_world();
     assert_eq!(world.star_count, 20);
-    assert!(world.has_real_path(), "real constellation must connect start to exit");
+    assert!(
+        world.has_real_path(),
+        "real constellation must connect start to exit"
+    );
 
     let real_count = world.bridges().iter().filter(|b| b.is_real).count();
     let fake_count = world.bridges().iter().filter(|b| !b.is_real).count();
@@ -339,9 +366,18 @@ fn scripted_log_breaks_fake_and_reaches_exit() {
         }
     }
 
-    assert!(s.is_bridge_broken(9), "upper fake bridge 4->7 should shatter");
-    assert!(s.fakes_triggered >= 1, "should have triggered at least one fake bridge");
-    assert!(s.exited, "should still reach exit after triggering the fake bridge");
+    assert!(
+        s.is_bridge_broken(9),
+        "upper fake bridge 4->7 should shatter"
+    );
+    assert!(
+        s.fakes_triggered >= 1,
+        "should have triggered at least one fake bridge"
+    );
+    assert!(
+        s.exited,
+        "should still reach exit after triggering the fake bridge"
+    );
 
     let replayed = replay(&world, &inputs);
     assert_eq!(replayed, s);

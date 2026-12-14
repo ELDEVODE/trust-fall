@@ -225,12 +225,12 @@ impl World {
                     } else {
                         None
                     };
-                    if let Some(nxt) = next {
-                        if !visited[nxt as usize] {
-                            visited[nxt as usize] = true;
-                            queue[tail] = nxt;
-                            tail += 1;
-                        }
+                    if let Some(nxt) = next
+                        && !visited[nxt as usize]
+                    {
+                        visited[nxt as usize] = true;
+                        queue[tail] = nxt;
+                        tail += 1;
                     }
                 }
                 i += 1;
@@ -449,7 +449,11 @@ pub fn step(world: &World, state: &RoundState, input: u8) -> RoundState {
     }
 
     // 4. Horizontal acceleration / friction.
-    let accel = if next.on_ground { GROUND_ACCEL } else { AIR_ACCEL };
+    let accel = if next.on_ground {
+        GROUND_ACCEL
+    } else {
+        AIR_ACCEL
+    };
     let decel = if next.on_ground {
         GROUND_FRICTION
     } else {
@@ -581,14 +585,14 @@ fn resolve_grounded_step(
     }
 
     // Case 2: Continue along the same unbroken bridge if still within its X span.
-    if let GroundSurface::Bridge(b_idx) = prev_surface {
-        if !next.is_bridge_broken(b_idx) {
-            let (x1, y1, x2, y2) = world.bridge_segment_fp(b_idx);
-            if x2 > x1 && nx >= x1 && nx <= x2 {
-                let target_y = bridge_y_at(x1, y1, x2, y2, nx);
-                apply_bridge_contact(world, next, b_idx, target_y, prev_y);
-                return;
-            }
+    if let GroundSurface::Bridge(b_idx) = prev_surface
+        && !next.is_bridge_broken(b_idx)
+    {
+        let (x1, y1, x2, y2) = world.bridge_segment_fp(b_idx);
+        if x2 > x1 && nx >= x1 && nx <= x2 {
+            let target_y = bridge_y_at(x1, y1, x2, y2, nx);
+            apply_bridge_contact(world, next, b_idx, target_y, prev_y);
+            return;
         }
     }
 
