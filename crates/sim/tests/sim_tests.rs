@@ -434,3 +434,139 @@ fn determinism_1000_random_input_logs_always_match_hash() {
         unique.len()
     );
 }
+
+/// Deterministic 32-bit XorShift PRNG shared identically with `web/scripts/check-golden.ts`
+/// to verify native Rust and browser WASM produce bit-identical state hashes.
+fn generate_seeded_log(seed: u32, len: usize, bursty: bool) -> Vec<u8> {
+    let mut state = seed;
+    let mut next_u32 = || {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state
+    };
+
+    let mut out = Vec::with_capacity(len);
+    while out.len() < len {
+        let r = next_u32();
+        let input = (r & 0b111) as u8;
+        let hold = if bursty {
+            1 + ((r >> 3) % 12) as usize
+        } else {
+            1
+        };
+        for _ in 0..hold {
+            if out.len() >= len {
+                break;
+            }
+            out.push(input);
+        }
+    }
+    out
+}
+
+#[test]
+fn determinism_five_seeded_golden_logs_match_wasm() {
+    struct GoldenVector {
+        name: &'static str,
+        seed: u32,
+        len: usize,
+        bursty: bool,
+        expected_tick: u32,
+        expected_timed_out: bool,
+        expected_fakes: u16,
+        expected_respawns: u16,
+        expected_hash: u64,
+    }
+
+    let vectors = [
+        GoldenVector {
+            name: "seed_01_short_explore",
+            seed: 0x1001_2003,
+            len: 180,
+            bursty: true,
+            expected_tick: 180,
+            expected_timed_out: false,
+            expected_fakes: 1,
+            expected_respawns: 0,
+            expected_hash: 0xeb35_7e93_366b_c329,
+        },
+        GoldenVector {
+            name: "seed_02_medium_run",
+            seed: 0x2468_ace1,
+            len: 420,
+            bursty: true,
+            expected_tick: 420,
+            expected_timed_out: false,
+            expected_fakes: 1,
+            expected_respawns: 0,
+            expected_hash: 0x0b3e_68e5_8b48_8b16,
+        },
+        GoldenVector {
+            name: "seed_03_long_chaos",
+            seed: 0xdead_beef,
+            len: 900,
+            bursty: true,
+            expected_tick: 900,
+            expected_timed_out: false,
+            expected_fakes: 2,
+            expected_respawns: 0,
+            expected_hash: 0xcf5d_4a2a_e627_233e,
+        },
+        GoldenVector {
+            name: "seed_04_full_round_cap",
+            seed: 0xcafe_babe,
+            len: 1600,
+            bursty: true,
+            expected_tick: 1500,
+            expected_timed_out: true,
+            expected_fakes: 2,
+            expected_respawns: 1,
+            expected_hash: 0x8a61_4d55_64b4_8e3e,
+        },
+        GoldenVector {
+            name: "seed_05_raw_per_tick",
+            seed: 0x5eed_cafe,
+            len: 600,
+            bursty: false,
+            expected_tick: 600,
+            expected_timed_out: false,
+            expected_fakes: 2,
+            expected_respawns: 2,
+            expected_hash: 0x71f3_38dc_a31c_b9e7,
+        },
+    ];
+
+    let world = hardcoded_world();
+    for v in &vectors {
+        let log = generate_seeded_log(v.seed, v.len, v.bursty);
+        let final_state = replay(&world, &log);
+        let hash = state_hash(&final_state);
+
+        assert_eq!(
+            final_state.tick, v.expected_tick,
+            "{}: tick mismatch",
+            v.name
+        );
+        assert_eq!(
+            final_state.timed_out, v.expected_timed_out,
+            "{}: timed_out mismatch",
+            v.name
+        );
+        assert_eq!(
+            final_state.fakes_triggered, v.expected_fakes,
+            "{}: fakes_triggered mismatch",
+            v.name
+        );
+        assert_eq!(
+            final_state.respawn_count, v.expected_respawns,
+            "{}: respawn_count mismatch",
+            v.name
+        );
+        assert_eq!(
+            hash, v.expected_hash,
+            "{}: hash mismatch (got 0x{:016x}, expected 0x{:016x})",
+            v.name, hash, v.expected_hash
+        );
+    }
+}
