@@ -17,7 +17,7 @@ export default function App() {
 
   const [hud, setHud] = useState<HudState>({
     tick: 0,
-    maxTicks: 1800,
+    maxTicks: 1500,
     tickRate: 60,
     fakesTriggered: 0,
     respawnCount: 0,
@@ -143,7 +143,7 @@ export default function App() {
             <p className="result-subtitle">
               {summary.exited
                 ? `Completed in ${(summary.exitTick / summary.tickRate).toFixed(2)}s (${summary.exitTick} ticks)`
-                : 'The 30-second round timer expired before reaching the exit portal.'}
+                : 'The 25-second round timer expired before reaching the exit portal.'}
             </p>
 
             <dl className="result-grid">

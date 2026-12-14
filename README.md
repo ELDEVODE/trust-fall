@@ -8,7 +8,7 @@ Everyone sees the same gold constellation briefly, redraws it from memory in sec
 
 ## Architecture
 
-- `crates/sim` — Deterministic `#![no_std]` fixed-point integer physics simulation (60 ticks/s, zero floats, `u8` input bitflags). Shared across native tests, browser WASM, and the Soroban contract.
+- `crates/sim` — Deterministic `#![no_std]` fixed-point integer physics simulation (60 ticks/s, 25 s / 1,500-tick round limit to fit the Soroban replay budget, zero floats, `u8` input bitflags). Shared across native tests, browser WASM, and the Soroban contract.
 - `crates/sim-wasm` — `wasm-bindgen` wrapper exposing `new_round`, `step`, `get_state`, `get_world`, and `replay_log` for the browser.
 - `web/` — Vite + React + TypeScript + PixiJS frontend.
 

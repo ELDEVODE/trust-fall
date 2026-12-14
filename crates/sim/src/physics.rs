@@ -6,8 +6,9 @@ pub const FP: i32 = 256;
 /// Simulation tick rate (ticks per second).
 pub const TICK_RATE: u32 = 60;
 
-/// Default round duration in ticks (30 seconds at 60 ticks/s).
-pub const DEFAULT_MAX_TICKS: u32 = 30 * TICK_RATE;
+/// Default round duration in ticks (25 seconds = 1,500 ticks at 60 ticks/s,
+/// keeping a full round replay within the Soroban transaction budget).
+pub const DEFAULT_MAX_TICKS: u32 = 25 * TICK_RATE;
 
 /// World dimensions in integer world pixels.
 pub const WORLD_WIDTH_PX: i32 = 1280;

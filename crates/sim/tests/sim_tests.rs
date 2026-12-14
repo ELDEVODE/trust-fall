@@ -280,6 +280,7 @@ fn fake_bridge_breaks_when_landed_on_from_air() {
 fn hardcoded_constellation_structure_is_valid() {
     let world = hardcoded_world();
     assert_eq!(world.star_count, 20);
+    assert_eq!(world.max_ticks, 1500);
     assert!(
         world.has_real_path(),
         "real constellation must connect start to exit"
