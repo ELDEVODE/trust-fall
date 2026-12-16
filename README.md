@@ -40,3 +40,7 @@ cd web && bun run check:golden
 
 - **[Consternation](https://www.youtube.com/live/-PHZWHEaEBQ)** — constellation memory-and-bluff party game that inspired Trust Fall's core bluffing mechanic.
 - **[Chickenz](https://github.com/AshFrancis/chickenz)** by AshFrancis — Soroban-verified platformer shooter prior art.
+
+## Pre-window prototype
+
+Some work on this repo happened before Stellar Hacks: Full Orbit opened on Dec 14, 2026 at 17:00 WAT, and we're disclosing it here. That work is the M1 prototype: the deterministic sim crate, the WASM bindings, the PixiJS placeholder round, plus lint, CI and golden-hash fixes. Everything committed after that time was built during the hackathon window. We haven't changed any commit dates.
