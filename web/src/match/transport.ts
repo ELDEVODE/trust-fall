@@ -64,6 +64,7 @@ type ServerMsg =
 const REASONS: Record<string, string> = {
   notFound: 'No lobby has that code.',
   full: 'That lobby is full.',
+  busy: 'The game server is full. Try again in a minute.',
   alreadyStarted: 'That match has already started.',
 };
 

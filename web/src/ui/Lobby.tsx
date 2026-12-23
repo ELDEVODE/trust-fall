@@ -16,6 +16,8 @@ export function Lobby({ match, view, onLeave }: ScreenProps) {
     (seat) => !seat.bot && seat.chainSeat === null,
   );
 
+  const unreachable = view.steps.some((step) => step.status === 'failed');
+
   const share = async () => {
     try {
       if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
@@ -105,7 +107,9 @@ export function Lobby({ match, view, onLeave }: ScreenProps) {
           </button>
         </div>
         <p className="loading note" role="status">
-          {signingUp ? (
+          {unreachable ? (
+            'Stellar is not answering, so this match would be practice only'
+          ) : signingUp ? (
             <>
               <Spinner /> Signing everyone in on Stellar
             </>

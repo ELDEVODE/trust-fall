@@ -11,6 +11,7 @@ mod seal;
 pub use protocol::{ClientMsg, Hex, Phase, PlayedRound, Relay, SeatView, Snapshot};
 pub use seal::seal_hash;
 
+use serde::Serialize;
 use sim::{MAX_PLAYERS, ROUND_TICKS, pack};
 
 pub const FLASH_MS: u64 = 5_200;
@@ -26,7 +27,8 @@ const RUN_MS: u64 = COUNTDOWN_MS + ROUND_TICKS as u64 * 1_000 / 60 + 1_500;
 const FINISH_MS: u64 = 1_200;
 pub const RESULTS_MS: u64 = 25_000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Refusal {
     Full,
     AlreadyStarted,

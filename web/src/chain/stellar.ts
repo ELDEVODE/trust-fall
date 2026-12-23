@@ -114,8 +114,9 @@ class StellarReferee implements Referee {
   }
 
   async enter(bots: number | null) {
+    // Queued together, so that nothing else slips in between the two.
     if (bots !== null) {
-      await this.submit('enter', 0, async (client) =>
+      void this.submit('enter', 0, async (client) =>
         client.start({
           match_id: this.matchId,
           session: await this.address(),
