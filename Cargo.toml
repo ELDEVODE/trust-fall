@@ -1,7 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["contracts/trust_fall", "crates/bots", "crates/room", "crates/sim", "crates/sim-wasm"]
-exclude = ["server"]
+members = [
+    "contracts/trust_fall",
+    "crates/bots",
+    "crates/room",
+    "crates/sim",
+    "crates/sim-wasm",
+    "server",
+]
 
 [profile.contract]
 inherits = "release"
