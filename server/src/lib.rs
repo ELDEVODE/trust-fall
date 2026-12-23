@@ -10,6 +10,7 @@ use std::path::Path;
 
 use axum::Router;
 use axum::routing::{any, get};
+use tower_http::compression::CompressionLayer;
 use tower_http::services::{ServeDir, ServeFile};
 
 pub use lobby::Lobbies;
@@ -24,6 +25,7 @@ pub fn app(lobbies: Lobbies, web: Option<&Path>) -> Router {
         Some(dir) => {
             let index = ServeFile::new(dir.join("index.html"));
             app.fallback_service(ServeDir::new(dir).fallback(index))
+                .layer(CompressionLayer::new())
         }
         None => app,
     }
