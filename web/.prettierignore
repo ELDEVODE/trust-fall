@@ -1,3 +1,4 @@
 src/sim-wasm
 dist
 bun.lock
+src/chain/contract.ts

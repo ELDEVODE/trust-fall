@@ -44,7 +44,7 @@ const BOTS: Record<string, [memory: number, mischief: number]> = {
 /** How long a solo match waits for its on-chain record before starting without one. */
 const SOLO_TIMEOUT_MS = 25_000;
 /** How long a sky may take to come from Stellar before the match carries on without it. */
-const SKY_TIMEOUT_MS = 45_000;
+const SKY_TIMEOUT_MS = 75_000;
 
 const SOLO_BOTS = 3;
 

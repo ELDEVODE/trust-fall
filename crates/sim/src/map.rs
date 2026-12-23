@@ -1,4 +1,4 @@
-use crate::physics::{INPUT_LEFT, INPUT_RIGHT, RoundState, STAR_LEDGE_HALF_W_PX, step};
+use crate::physics::{INPUT_RIGHT, RoundState, STAR_LEDGE_HALF_W_PX, step};
 use crate::rng::Rng;
 use crate::world::World;
 
@@ -61,7 +61,7 @@ impl StarMap {
         let mut rng = Rng::from_seed(seed);
         let mut map = Self::roll(&mut rng);
         for _ in 1..MAX_ATTEMPTS {
-            if map.real_count as usize >= MIN_REAL && !map.holding_one_direction_wins() {
+            if map.real_count as usize >= MIN_REAL && !map.holding_right_wins() {
                 break;
             }
             map = Self::roll(&mut rng);
@@ -226,16 +226,37 @@ impl StarMap {
         self.real[..count].sort_unstable();
     }
 
-    fn holding_one_direction_wins(&self) -> bool {
+    /// Holding Left just runs off the first column, so only Right needs checking.
+    fn holding_right_wins(&self) -> bool {
+        // Most bad maps fail this cheap test, which matters because the contract pays for it.
+        if self.default_way_right() == self.exit {
+            return true;
+        }
+        // The runner may still fall onto a lower ledge and carry on, so try it for real.
         let world = World::new(self, &[]);
-        [INPUT_RIGHT, INPUT_LEFT].iter().any(|&input| {
-            let mut state = RoundState::new(&world);
-            // After one fall the run would only repeat itself.
-            while state.tick < HOLD_CHECK_TICKS && state.respawns == 0 && !state.exited {
-                step(&world, &mut state, input);
-            }
-            state.exited
-        })
+        let mut state = RoundState::new(&world);
+        while state.tick < HOLD_CHECK_TICKS && state.respawns == 0 && !state.exited {
+            step(&world, &mut state, INPUT_RIGHT);
+        }
+        state.exited
+    }
+
+    /// Where the bridges lead someone who never picks one: at a fork the flattest is chosen.
+    fn default_way_right(&self) -> u8 {
+        let mut here = self.start;
+        let steepness = |&(a, b): &(u8, u8)| {
+            let (left, right) = (self.stars[a as usize], self.stars[b as usize]);
+            (right.y - left.y).abs() * 256 / (right.x - left.x - 2 * STAR_LEDGE_HALF_W_PX)
+        };
+        while let Some(&(_, next)) = self
+            .real()
+            .iter()
+            .filter(|edge| edge.0 == here)
+            .min_by_key(|edge| steepness(edge))
+        {
+            here = next;
+        }
+        here
     }
 }
 

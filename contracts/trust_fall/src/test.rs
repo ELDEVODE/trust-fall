@@ -264,7 +264,7 @@ fn nobody_can_reveal_while_others_may_still_seal() {
         .client
         .try_reveal(&table.id, &1, &table.session, &reveals);
     assert_eq!(early, Err(Ok(Error::WrongPhase)));
-    table.pass(61);
+    table.pass(91);
     table.client.reveal(&table.id, &1, &table.session, &reveals);
     let late = table
         .client
@@ -288,7 +288,7 @@ fn a_missed_reveal_forfeits_the_round_but_not_the_match() {
         table.client.try_draw_sky(&table.id),
         Err(Ok(Error::WrongPhase))
     );
-    table.pass(91);
+    table.pass(121);
     table.client.draw_sky(&table.id);
 
     table.play_round(2);
@@ -297,7 +297,7 @@ fn a_missed_reveal_forfeits_the_round_but_not_the_match() {
         Err(Ok(Error::WrongPhase)),
         "round 1 runs may still come"
     );
-    table.pass(211);
+    table.pass(241);
     table.client.settle(&table.id);
     let round = table.client.get_round(&table.id, &1).unwrap();
     assert_eq!(round.drawings.get_unchecked(0), None);

@@ -196,7 +196,7 @@ fn solo_bots_finish_most_rounds_but_fall_for_fakes() {
         let mut rng = Rng::new(n as u64);
         let plans = personalities
             .map(|(memory, mischief)| draw(&map, Personality { memory, mischief }, &mut rng));
-        let drawings: Vec<_> = plans.iter().map(|(d, _)| Some(d.clone())).collect();
+        let drawings: Vec<_> = plans.iter().map(|(d, _)| Some(*d)).collect();
         let world = World::new(&map, &drawings);
         for (seat, (_, beliefs)) in plans.iter().enumerate() {
             let end = replay(&world, &run(&world, beliefs, &mut rng));

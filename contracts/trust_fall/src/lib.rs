@@ -23,9 +23,9 @@ pub const MAX_ROUNDS: u32 = 5;
 
 /// Seconds after a sky is drawn. Finishing a step early moves the round on early; the deadlines
 /// only matter when somebody goes missing.
-const COMMIT_SECONDS: u64 = 60;
-const REVEAL_SECONDS: u64 = 90;
-const RUN_SECONDS: u64 = 210;
+const COMMIT_SECONDS: u64 = 90;
+const REVEAL_SECONDS: u64 = 120;
+const RUN_SECONDS: u64 = 240;
 
 /// About 30 days at 5 seconds per ledger.
 const KEEP_LEDGERS: u32 = 30 * 17_280;

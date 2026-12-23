@@ -69,6 +69,8 @@ function Play({ code }: { code: string }) {
         }
         created.attract();
         setStage(created);
+        // The Stellar SDK is large and a new key needs funding, so both start early.
+        void import('./chain/stellar').then((chain) => chain.warmUp());
       })
       .catch((error: unknown) => {
         console.error(error);
@@ -101,7 +103,6 @@ function Play({ code }: { code: string }) {
     if (!stage) return;
     unlockAudio();
     setProblem('');
-    // The Stellar SDK is large, so it only loads once someone actually plays.
     const referee = await import('./chain/stellar')
       .then((chain) => chain.openReferee())
       .catch(() => null);
