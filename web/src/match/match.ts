@@ -108,6 +108,7 @@ export class Match {
   private entered = '';
   private timers: number[] = [];
   private asked = new Set<string>();
+  private lastMatchId = 0;
   private unsubscribeReferee: () => void = () => {};
 
   constructor(
@@ -445,6 +446,16 @@ export class Match {
       void act();
     };
     const isHost = host === me;
+    if (matchId !== null) this.lastMatchId = matchId;
+    const chainSeat = seats[me].chainSeat;
+    if (
+      referee &&
+      phase !== 'lobby' &&
+      matchId !== null &&
+      chainSeat !== null
+    ) {
+      once('resume', () => referee.resume(matchId, chainSeat));
+    }
     if (phase === 'lobby') {
       if (snapshot.code === '') {
         once('solo', () => this.openSolo());
@@ -452,7 +463,8 @@ export class Match {
       }
       if (!referee) return;
       if (isHost && matchId === null) {
-        once(`create-${seats.length}`, async () => {
+        // Leaving frees a seat here but not in the contract, so the lobby then needs a new match.
+        once(`create-after-${this.lastMatchId}`, async () => {
           const id = await referee.create(rounds);
           if (id !== null) this.send({ type: 'chain', matchId: id });
         });
@@ -476,8 +488,10 @@ export class Match {
     if (isHost && wantsSky) {
       once(`sky-${round + 1}`, () => this.fetchSky(round + 1));
     }
-    if (isHost && phase === 'final' && matchId !== null) {
-      once('settle', () => referee?.settle());
+    if (phase === 'final' && matchId !== null && !snapshot.offline) {
+      once('settle', () =>
+        isHost ? referee?.settle() : referee?.awaitSettled(),
+      );
     }
   }
 

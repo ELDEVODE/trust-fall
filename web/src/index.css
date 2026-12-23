@@ -204,6 +204,15 @@ a {
 }
 
 /* Landing */
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 40px;
+  color: var(--muted);
+}
+
 .landing {
   display: flex;
   flex-direction: column;
@@ -865,7 +874,7 @@ kbd {
 
 .lede {
   max-width: 62ch;
-  margin-top: 10px;
+  margin: 10px 0 18px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -973,6 +982,18 @@ kbd {
     font-size: 54px;
   }
 
+  .logo .fall {
+    display: inline-block;
+    padding-left: 0.22em;
+  }
+
+  .account {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    min-height: 0;
+    font-size: 14px;
+  }
+
   .tagline {
     max-width: 27em;
     font-size: 15px;
@@ -1041,6 +1062,18 @@ kbd {
   .board header,
   .board footer {
     margin: 4px 0;
+  }
+
+  /* Narrower, so the sound button at the left edge stays clear of it. */
+  .board {
+    width: min(880px, 100% - 96px);
+    max-height: 96vh;
+    padding-block: 8px;
+  }
+
+  .podium svg {
+    width: 44px;
+    height: 44px;
   }
 
   .keys {

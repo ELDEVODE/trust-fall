@@ -75,6 +75,15 @@ pub struct Run {
     pub log: Bytes,
 }
 
+/// What an account has done across every settled match.
+#[contracttype]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Record {
+    pub matches: u32,
+    pub wins: u32,
+    pub points: u32,
+}
+
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Key {
@@ -83,4 +92,5 @@ pub enum Key {
     Round(u32, u32),
     /// Match, round, seat.
     Run(u32, u32, u32),
+    Record(Address),
 }

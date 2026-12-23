@@ -11,7 +11,7 @@ mod types;
 #[cfg(test)]
 mod test;
 
-pub use types::{Error, Key, Match, Round, Run, Seat};
+pub use types::{Error, Key, Match, Record, Round, Run, Seat};
 
 use sim::map::MAP_BYTES;
 use sim::{
@@ -383,11 +383,15 @@ impl TrustFall {
             .copied()
             .unwrap_or_default();
         let mut winners = vec![&env];
-        for (seat, standing) in standings[..seats as usize].iter().enumerate() {
+        for (standing, seat) in standings.iter().zip(game.seats.iter()) {
+            let won = *standing == best;
+            if won {
+                game.winners.push_back(game.totals.len());
+                winners.push_back(seat.player.clone());
+            }
             game.totals.push_back(standing.points);
-            if *standing == best {
-                game.winners.push_back(seat as u32);
-                winners.push_back(game.seats.get_unchecked(seat as u32).player);
+            if !seat.bot {
+                add_to_record(&env, seat.player, standing.points, won);
             }
         }
         save_match(&env, match_id, &game);
@@ -434,6 +438,14 @@ impl TrustFall {
             .persistent()
             .get(&Key::Run(match_id, round, seat))
     }
+
+    /// Matches, wins and points of an account, over every settled match.
+    pub fn get_record(env: Env, player: Address) -> Record {
+        env.storage()
+            .persistent()
+            .get(&Key::Record(player))
+            .unwrap_or_default()
+    }
 }
 
 /// Orders players by points, then most exits, then least total time to the exit.
@@ -450,6 +462,14 @@ impl Standing {
         self.exits += (run.exit_tick > 0) as u32;
         self.time.0 += run.exit_tick;
     }
+}
+
+fn add_to_record(env: &Env, player: Address, points: u32, won: bool) {
+    let mut record = TrustFall::get_record(env.clone(), player.clone());
+    record.matches += 1;
+    record.wins += won as u32;
+    record.points += points;
+    save(env, &Key::Record(player), &record);
 }
 
 fn next_id(env: &Env) -> u32 {

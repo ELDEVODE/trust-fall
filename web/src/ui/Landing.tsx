@@ -1,6 +1,8 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
 
+import { Account } from './Account';
+
 interface Props {
   ready: boolean;
   /** Lobby code from an invite link. */
@@ -127,6 +129,7 @@ export function Landing({ ready, code, problem, onSolo, onLobby }: Props) {
           </>
         )}
       </form>
+      {ready && <Account name={name.trim()} />}
       {problem ? (
         <p className="error" role="alert">
           {problem}

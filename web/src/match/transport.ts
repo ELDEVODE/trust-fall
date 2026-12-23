@@ -64,8 +64,34 @@ type ServerMsg =
 const REASONS: Record<string, string> = {
   notFound: 'No lobby has that code.',
   full: 'That lobby is full.',
+  busy: 'The game server is full. Try again in a minute.',
   alreadyStarted: 'That match has already started.',
 };
+
+const SEAT_KEY = 'seat';
+
+interface SavedSeat {
+  code: string;
+  token: string;
+}
+
+/** The online seat this tab held before a reload, if any. */
+export function savedSeat(): SavedSeat | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(SEAT_KEY) ?? 'null') as SavedSeat;
+  } catch {
+    return null;
+  }
+}
+
+function saveSeat(seat: SavedSeat | null) {
+  try {
+    if (seat) sessionStorage.setItem(SEAT_KEY, JSON.stringify(seat));
+    else sessionStorage.removeItem(SEAT_KEY);
+  } catch {
+    // Without storage a reload simply loses the seat.
+  }
+}
 
 /** An online lobby. Pass an empty code to open a new one. */
 export function serverTransport(
@@ -76,7 +102,8 @@ export function serverTransport(
   let socket: WebSocket;
   let closed = false;
   let attempts = 0;
-  let seat = { code, token: '' };
+  const saved = savedSeat();
+  let seat = saved?.code === code ? saved : { code, token: '' };
   const queue: string[] = [];
 
   const connect = () => {
@@ -88,6 +115,7 @@ export function serverTransport(
         case 'welcome':
           attempts = 0;
           seat = { code: message.code, token: message.token };
+          saveSeat(seat);
           for (const item of queue.splice(0)) socket.send(item);
           events.online(true);
           break;
@@ -102,6 +130,7 @@ export function serverTransport(
           break;
         case 'closed':
           closed = true;
+          saveSeat(null);
           events.closed(REASONS[message.reason] ?? 'The lobby closed.');
           break;
       }
@@ -111,6 +140,7 @@ export function serverTransport(
       attempts += 1;
       if (attempts > 8 || !seat.token) {
         closed = true;
+        saveSeat(null);
         events.closed('Could not reach the game server.');
         return;
       }
@@ -127,6 +157,7 @@ export function serverTransport(
     },
     close() {
       closed = true;
+      saveSeat(null);
       socket.close();
     },
   };

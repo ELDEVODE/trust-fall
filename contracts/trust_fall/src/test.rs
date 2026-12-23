@@ -151,6 +151,12 @@ fn a_full_match_settles_with_the_same_scores_the_game_shows() {
     let winners = table.client.settle(&table.id);
     let game = table.client.get_match(&table.id).unwrap();
 
+    // The host's record counts the host's own seat, not the bots they ran.
+    let record = table.client.get_record(&game.seats.get_unchecked(0).player);
+    assert_eq!(record.matches, 1);
+    assert_eq!(record.wins, winners.contains(0u32) as u32);
+    assert_eq!(record.points, game.totals.get_unchecked(0));
+
     let mut totals = [0; 4];
     for round in 1..=5 {
         let stored = table.client.get_round(&table.id, &round).unwrap();
@@ -502,4 +508,22 @@ fn every_call_fits_in_one_transaction() {
     table.pass(300);
     table.client.settle(&table.id);
     measure(&table, "settle (2 rounds, 6 seats)");
+}
+
+#[test]
+fn browsers_compute_the_same_seal() {
+    let env = Env::default();
+    let client = TrustFallClient::new(&env, &env.register(TrustFall, ()));
+    let (drawing, salt) = ([0, 3, 3, 8], [7; 32]);
+    for (match_id, round, seat) in [(0, 0, 0), (9, 0, 2), (9, 1, 2), (1 << 20, 5, 5)] {
+        let sealed = client.seal_hash(
+            &match_id,
+            &round,
+            &seat,
+            &Bytes::from_array(&env, &drawing),
+            &BytesN::from_array(&env, &salt),
+        );
+        let browser = room::seal_hash(match_id, round, seat, &drawing, &salt);
+        assert_eq!(sealed.to_array().as_slice(), browser);
+    }
 }
