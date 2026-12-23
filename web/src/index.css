@@ -1064,6 +1064,18 @@ kbd {
     margin: 4px 0;
   }
 
+  /* Narrower, so the sound button at the left edge stays clear of it. */
+  .board {
+    width: min(880px, 100% - 96px);
+    max-height: 96vh;
+    padding-block: 8px;
+  }
+
+  .podium svg {
+    width: 44px;
+    height: 44px;
+  }
+
   .keys {
     display: none;
   }

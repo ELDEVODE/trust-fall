@@ -16,6 +16,9 @@ const RETRY_MS = 1200;
 /** Longer than any deadline a step may have to wait for (see the contract's `*_SECONDS`). */
 const GIVE_UP_MS = 110_000;
 
+const SETTLE_POLL_MS = 3000;
+const SETTLE_POLLS = 12;
+
 /** The contract says "not yet": another player or the next ledger has to come first. */
 const NOT_YET = new Set(['WrongPhase', 'TooEarly']);
 
@@ -117,6 +120,11 @@ class StellarReferee implements Referee {
     return seat;
   }
 
+  resume(matchId: number, seat: number) {
+    this.matchId = matchId;
+    this.seat = seat;
+  }
+
   async enter(bots: number | null) {
     // Queued together, so that nothing else slips in between the two.
     if (bots !== null) {
@@ -146,16 +154,23 @@ class StellarReferee implements Referee {
   // --- A round ---
 
   async drawSky(round: number) {
+    // Anyone may draw the sky, so it can already be there.
+    const drawn = await this.readSky(round);
+    if (drawn) return drawn;
     const seed = await this.submit('sky', round, (client) =>
       client.draw_sky({ match_id: this.matchId }),
     );
-    if (seed) return new Uint8Array(seed);
-    // Anyone may draw the sky, so somebody else can have been faster.
-    const drawn = await trustFall()
-      .get_round({ match_id: this.matchId, round })
-      .then((tx) => tx.result)
-      .catch(() => undefined);
-    return drawn ? new Uint8Array(drawn.seed) : null;
+    return seed ? new Uint8Array(seed) : this.readSky(round);
+  }
+
+  private async readSky(round: number): Promise<Uint8Array | null> {
+    try {
+      const query = { match_id: this.matchId, round };
+      const { result } = await trustFall().get_round(query);
+      return result ? new Uint8Array(result.seed) : null;
+    } catch {
+      return null;
+    }
   }
 
   commit(round: number, seals: SealedSeat[]) {
@@ -205,6 +220,23 @@ class StellarReferee implements Referee {
     );
   }
 
+  async awaitSettled() {
+    const update = this.addStep('settle', 0);
+    for (let i = 0; i < SETTLE_POLLS; i++) {
+      await delay(SETTLE_POLL_MS);
+      const game = await trustFall()
+        .get_match({ match_id: this.matchId })
+        .then((tx) => tx.result)
+        .catch(() => undefined);
+      if (game && game.winners.length > 0) {
+        update({ status: 'done' });
+        return;
+      }
+    }
+    // The host is gone. Settling is open to anyone.
+    await this.settle();
+  }
+
   giveUp() {
     this.stopped = true;
   }
@@ -238,15 +270,7 @@ class StellarReferee implements Referee {
     round: number,
     call: Call<T>,
   ): Promise<T | null> {
-    const index = this.steps.length;
-    this.steps = [...this.steps, { kind, round, status: 'pending' }];
-    this.changed();
-    const update = (step: Partial<RefereeStep>) => {
-      this.steps = this.steps.map((s, i) =>
-        i === index ? { ...s, ...step } : s,
-      );
-      this.changed();
-    };
+    const update = this.addStep(kind, round);
     const job = this.queue.then(async () => {
       try {
         const { value, hash } = await this.send(call);
@@ -260,6 +284,19 @@ class StellarReferee implements Referee {
     });
     this.queue = job;
     return job;
+  }
+
+  /** Shows a step as pending and returns a way to update it. */
+  private addStep(kind: StepKind, round: number) {
+    const index = this.steps.length;
+    this.steps = [...this.steps, { kind, round, status: 'pending' }];
+    this.changed();
+    return (step: Partial<RefereeStep>) => {
+      this.steps = this.steps.map((s, i) =>
+        i === index ? { ...s, ...step } : s,
+      );
+      this.changed();
+    };
   }
 
   private async send<T>(call: Call<T>): Promise<{ value: T; hash: string }> {

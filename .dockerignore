@@ -1,0 +1,6 @@
+.git
+target
+docs
+trust-fall-docs
+web/node_modules
+web/dist

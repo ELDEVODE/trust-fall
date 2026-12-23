@@ -1,0 +1,7 @@
+# The whole game on one port: `docker compose up --build`, then http://localhost:8080
+services:
+  game:
+    build: .
+    ports:
+      - '8080:8080'
+    restart: unless-stopped

@@ -22,6 +22,29 @@
 
 ---
 
+## 0. As built (Dec 23, 2026)
+
+The plan below changed in these places while the game was built. Where they differ, this section wins.
+
+| Topic | Now | Before |
+|---|---|---|
+| Bridges in the run | The real constellation is always there, plus everyone's drawings | Only what players drew |
+| Forks | Up and Down pick a bridge, shown by an arrow in the runner's colour | The sim picked the flattest bridge |
+| Jump | Too low to cross between stars, so bridges are needed | Star-to-star hops could skip the bridges |
+| Fakes | Break for each runner separately | Broke for everyone |
+| Run | 20 s limit (1,200 ticks); a clean run takes 5 to 16 s, usually 7.5 s | 25 s limit; clean runs took 4 s |
+| Scoring | Exit +10, speed up to +5, each real bridge drawn +1, exact constellation +3 more, each rival fooled +2 | No points for a partly right drawing |
+| Runs replayed on-chain | Every player's | The winner's |
+| Phones | Sideways for the whole match | Not decided |
+| Accounts | A browser key works at once. A passkey is optional and controls a small account contract of our own (`contracts/passkey`) | Passkey required, through Smart Account Kit |
+| Fees | Paid by the browser's testnet key, which Friendbot funds | Sponsored through a relayer |
+| Server | Keeps lobbies in memory and stores nothing | Postgres |
+| Out | Leaderboard and prize pot. The contract keeps a record per player instead (matches, wins, points) | Planned if time allowed |
+
+Costs are measured now; see the README.
+
+---
+
 ## 1. Overview
 
 ### One-liner

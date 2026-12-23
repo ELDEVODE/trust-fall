@@ -6,7 +6,7 @@ on:
 
 jobs:
   rust:
-    name: Rust (fmt, clippy, test, wasm32v1-none)
+    name: Rust (fmt, clippy, test, contracts)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,8 +27,15 @@ jobs:
       - name: Run tests
         run: cargo test --workspace
 
-      - name: Check no_std sim for Soroban target (wasm32v1-none)
-        run: cargo check -p sim --target wasm32v1-none
+      - uses: stellar/stellar-cli@v30.1.0
+
+      - name: Build the contracts
+        run: |
+          stellar contract build --profile contract --package trust-fall
+          stellar contract build --profile contract --package passkey
+
+      - name: Check that a worst-case run still fits in one transaction
+        run: cargo test --release -p trust-fall -- --ignored --nocapture
 
   web:
     name: Web (lint, format, build)
@@ -53,5 +60,15 @@ jobs:
       - name: Verify WASM golden determinism logs
         run: bun run check:golden
 
+      - name: Check that the art atlas is up to date
+        run: bun run build:art && git diff --exit-code public/atlas.json
+
       - name: Build
         run: bun run build
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build .

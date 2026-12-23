@@ -73,7 +73,11 @@ export function Final({ view, onLeave }: ScreenProps) {
           ) : settle?.status === 'done' ? (
             <a
               className="chip"
-              href={txUrl(settle.hash!)}
+              href={
+                settle.hash
+                  ? txUrl(settle.hash)
+                  : `#/verify/${snapshot.matchId}`
+              }
               target="_blank"
               rel="noreferrer"
             >

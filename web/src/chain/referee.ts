@@ -23,6 +23,8 @@ export interface Referee {
   /** Opens and starts a match against bots in one transaction. */
   solo(rounds: number, bots: number): Promise<number | null>;
   join(matchId: number): Promise<number | null>;
+  /** Picks a match up again after a reload. */
+  resume(matchId: number, seat: number): void;
   /** Reveals the entry salt. The host also passes the bot count, which locks the seats. */
   enter(bots: number | null): Promise<void>;
   drawSky(round: number): Promise<Uint8Array | null>;
@@ -33,6 +35,8 @@ export interface Referee {
     logs: { chainSeat: number; log: Uint8Array }[],
   ): void;
   settle(): Promise<void>;
+  /** For everyone but the host: waits until the match is settled, or settles it. */
+  awaitSettled(): Promise<void>;
   /** Stop trying: the match continues without Stellar. */
   giveUp(): void;
   stop(): void;
