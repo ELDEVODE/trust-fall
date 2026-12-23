@@ -1,215 +1,279 @@
-use std::cell::RefCell;
+//! Browser bindings for the sim and the bots. No game rules live here.
 
+use bots::{Beliefs, Personality};
 use serde::Serialize;
+use sim::map::MAP_BYTES;
 use sim::{
-    FP, RUNNER_HALF_W_PX, RUNNER_HEIGHT_PX, RoundState, STAR_LEDGE_HALF_W_PX, TICK_RATE,
-    WORLD_HEIGHT_PX, WORLD_WIDTH_PX, World, hardcoded_world, hash_to_hex_bytes, replay,
-    step as sim_step,
+    Drawing, FP, Rng, RoundState, RunResult, StarMap, Surface, World, hash_to_hex_bytes, pack,
+    replay_packed, score_round, selected_bridge, step,
 };
 use wasm_bindgen::prelude::*;
 
-struct ActiveRound {
-    world: World,
-    state: RoundState,
+type Result<T> = std::result::Result<T, JsError>;
+
+fn error(message: impl std::fmt::Debug) -> JsError {
+    JsError::new(&format!("{message:?}"))
 }
 
-impl ActiveRound {
-    fn new() -> Self {
-        let world = hardcoded_world();
-        let state = RoundState::new(&world);
-        Self { world, state }
-    }
+fn to_js(value: &impl Serialize) -> Result<JsValue> {
+    serde_wasm_bindgen::to_value(value).map_err(|e| JsError::new(&e.to_string()))
 }
 
-thread_local! {
-    static ACTIVE_ROUND: RefCell<ActiveRound> = RefCell::new(ActiveRound::new());
+fn read_map(bytes: &[u8]) -> Result<StarMap> {
+    let bytes: &[u8; MAP_BYTES] = bytes.try_into().map_err(error)?;
+    Ok(StarMap::from_bytes(bytes))
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct StateSnapshot {
-    tick: u32,
-    max_ticks: u32,
-    tick_rate: u32,
-    fp_scale: i32,
-    x_fp: i32,
-    y_fp: i32,
-    vx_fp: i32,
-    vy_fp: i32,
-    on_ground: bool,
-    facing: i8,
-    broken_bridges: Vec<u8>,
-    just_broken_bridges: Vec<u8>,
-    fakes_triggered: u16,
-    respawn_count: u16,
-    exited: bool,
-    exit_tick: u32,
-    timed_out: bool,
-    state_hash: String,
+fn write_drawing(drawing: &Drawing) -> Vec<u8> {
+    let mut bytes = [0; 2 * sim::MAX_DRAWN];
+    let len = drawing.write_bytes(&mut bytes);
+    bytes[..len].to_vec()
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
 struct StarDto {
     x: i32,
     y: i32,
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct BridgeDto {
-    index: u8,
-    from: u8,
-    to: u8,
-    x1_fp: i32,
-    y1_fp: i32,
-    x2_fp: i32,
-    y2_fp: i32,
+struct MapDto {
+    stars: Vec<StarDto>,
+    start: u8,
+    exit: u8,
+    real: Vec<(u8, u8)>,
+    legal: Vec<(u8, u8)>,
+}
+
+/// Derives a round's map from its seed, exactly as the contract does.
+#[wasm_bindgen]
+pub fn generate_map(seed: &[u8]) -> Result<Vec<u8>> {
+    let seed: &[u8; 32] = seed.try_into().map_err(error)?;
+    Ok(StarMap::generate(seed).to_bytes().to_vec())
+}
+
+#[wasm_bindgen]
+pub fn describe_map(map: &[u8]) -> Result<JsValue> {
+    let map = read_map(map)?;
+    to_js(&MapDto {
+        stars: map
+            .stars
+            .iter()
+            .map(|s| StarDto { x: s.x, y: s.y })
+            .collect(),
+        start: map.start,
+        exit: map.exit,
+        real: map.real().to_vec(),
+        legal: bots::legal_edges(&map).collect(),
+    })
+}
+
+/// Turns a flat `[a, b, a, b, ...]` list into the canonical bytes that get sealed.
+#[wasm_bindgen]
+pub fn encode_drawing(map: &[u8], edges: &[u8]) -> Result<Vec<u8>> {
+    let map = read_map(map)?;
+    let edges: Vec<_> = edges.chunks(2).map(|e| (e[0], e[e.len() - 1])).collect();
+    Drawing::from_edges(&map, &edges)
+        .map(|d| write_drawing(&d))
+        .map_err(error)
+}
+
+/// A bot's drawing for one round, plus what it remembers when it runs.
+#[wasm_bindgen]
+pub struct BotPlan {
+    drawing: Drawing,
+    beliefs: Beliefs,
+}
+
+#[wasm_bindgen]
+impl BotPlan {
+    #[wasm_bindgen(constructor)]
+    pub fn new(map: &[u8], memory: u32, mischief: u32, seed: u32) -> Result<Self> {
+        let map = read_map(map)?;
+        let personality = Personality { memory, mischief };
+        let (drawing, beliefs) = bots::draw(&map, personality, &mut Rng::new(seed as u64));
+        Ok(Self { drawing, beliefs })
+    }
+
+    pub fn drawing(&self) -> Vec<u8> {
+        write_drawing(&self.drawing)
+    }
+
+    /// Plays the whole round and returns one input byte per tick.
+    pub fn run(&self, sky: &Sky, seed: u32) -> Vec<u8> {
+        bots::run(&sky.world, &self.beliefs, &mut Rng::new(seed as u64))
+    }
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct WorldSnapshot {
-    width_px: i32,
-    height_px: i32,
-    fp_scale: i32,
-    tick_rate: u32,
-    max_ticks: u32,
-    star_ledge_half_w_px: i32,
-    runner_half_w_px: i32,
-    runner_height_px: i32,
-    start_star: u8,
-    exit_star: u8,
-    stars: Vec<StarDto>,
-    bridges: Vec<BridgeDto>,
+struct BridgeDto {
+    a: u8,
+    b: u8,
+    x1: f64,
+    y1: f64,
+    x2: f64,
+    y2: f64,
 }
 
-fn mask_to_indices(mask: u64, count: u8) -> Vec<u8> {
-    let mut out = Vec::new();
-    for idx in 0..count {
-        if (mask & (1u64 << idx)) != 0 {
-            out.push(idx);
+#[derive(Serialize)]
+struct TruthDto {
+    real: bool,
+    owners: u8,
+}
+
+#[derive(Serialize)]
+struct ScoreDto {
+    exit: u32,
+    speed: u32,
+    memory: u32,
+    exact: u32,
+    bluff: u32,
+    total: u32,
+}
+
+/// The overlaid sky everyone runs on. `drawings` has one entry per seat, empty for a forfeit.
+#[wasm_bindgen]
+pub struct Sky {
+    map: StarMap,
+    drawings: Vec<Option<Drawing>>,
+    world: World,
+}
+
+#[wasm_bindgen]
+impl Sky {
+    #[wasm_bindgen(constructor)]
+    pub fn new(map: &[u8], drawings: Vec<js_sys::Uint8Array>) -> Result<Self> {
+        let map = read_map(map)?;
+        let drawings: Vec<_> = drawings
+            .iter()
+            .map(|bytes| Drawing::from_bytes(&map, &bytes.to_vec()).ok())
+            .collect();
+        let world = World::new(&map, &drawings);
+        Ok(Self {
+            map,
+            drawings,
+            world,
+        })
+    }
+
+    /// Geometry only: which bridges are real stays out of the render path until the round ends.
+    pub fn bridges(&self) -> Result<JsValue> {
+        let px = |v: i32| v as f64 / FP as f64;
+        let bridges: Vec<_> = self
+            .world
+            .bridges()
+            .iter()
+            .map(|b| BridgeDto {
+                a: b.a,
+                b: b.b,
+                x1: px(b.x1),
+                y1: px(b.y1),
+                x2: px(b.x2),
+                y2: px(b.y2),
+            })
+            .collect();
+        to_js(&bridges)
+    }
+
+    /// For the results screen: which bridges held, and who drew each one (bit per seat).
+    pub fn truth(&self) -> Result<JsValue> {
+        let truth: Vec<_> = self
+            .world
+            .bridges()
+            .iter()
+            .map(|b| TruthDto {
+                real: b.real,
+                owners: b.owners,
+            })
+            .collect();
+        to_js(&truth)
+    }
+
+    /// Scores the round from each seat's packed input log.
+    pub fn score(&self, logs: Vec<js_sys::Uint8Array>) -> Result<JsValue> {
+        let runs = logs
+            .iter()
+            .map(|log| {
+                replay_packed(&self.world, log.to_vec().into_iter())
+                    .map(|end| RunResult::from(&end))
+                    .map_err(error)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let scores = score_round(&self.map, &self.world, &self.drawings, &runs);
+        let scores: Vec<_> = scores[..self.drawings.len()]
+            .iter()
+            .map(|s| ScoreDto {
+                exit: s.exit,
+                speed: s.speed,
+                memory: s.memory,
+                exact: s.exact,
+                bluff: s.bluff,
+                total: s.total(),
+            })
+            .collect();
+        to_js(&scores)
+    }
+}
+
+/// One runner on a [`Sky`]. The browser owns one per player and steps them independently.
+#[wasm_bindgen]
+pub struct Runner {
+    world: World,
+    state: RoundState,
+}
+
+#[wasm_bindgen]
+impl Runner {
+    #[wasm_bindgen(constructor)]
+    pub fn new(sky: &Sky) -> Self {
+        Self {
+            world: sky.world.clone(),
+            state: RoundState::new(&sky.world),
         }
     }
+
+    pub fn step(&mut self, input: u8) {
+        step(&self.world, &mut self.state, input);
+    }
+
+    /// `[tick, x, y, vx, vy, surface, facing, selected, crumbling, broken low, broken high,
+    /// respawns, exit tick, over]`. A flat array because this is read for every runner, every tick.
+    /// `surface` is 0 in the air, 1 on a star, 2 on a bridge; missing bridges are -1.
+    pub fn state(&self) -> Vec<i32> {
+        let s = &self.state;
+        let bridge = |index: Option<u8>| index.map_or(-1, i32::from);
+        let surface = match s.surface {
+            Surface::Air => 0,
+            Surface::Star(_) => 1,
+            Surface::Bridge(_) => 2,
+        };
+        vec![
+            s.tick as i32,
+            s.x,
+            s.y,
+            s.vx,
+            s.vy,
+            surface,
+            s.facing as i32,
+            bridge(selected_bridge(&self.world, s)),
+            bridge(s.crumbling_bridge()),
+            s.broken as u32 as i32,
+            (s.broken >> 32) as u32 as i32,
+            s.respawns as i32,
+            s.exit_tick as i32,
+            s.is_over() as i32,
+        ]
+    }
+
+    pub fn hash(&self) -> String {
+        String::from_utf8_lossy(&hash_to_hex_bytes(self.state.hash())).into_owned()
+    }
+}
+
+/// Packs one-byte-per-tick inputs into the run-length form the contract replays.
+#[wasm_bindgen]
+pub fn pack_log(inputs: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    pack(inputs, |input, ticks| out.extend([input, ticks]));
     out
-}
-
-fn snapshot_state(world: &World, state: &RoundState) -> StateSnapshot {
-    let hex_bytes = hash_to_hex_bytes(state.hash());
-    let state_hash = String::from_utf8_lossy(&hex_bytes).into_owned();
-    StateSnapshot {
-        tick: state.tick,
-        max_ticks: world.max_ticks,
-        tick_rate: TICK_RATE,
-        fp_scale: FP,
-        x_fp: state.x,
-        y_fp: state.y,
-        vx_fp: state.vx,
-        vy_fp: state.vy,
-        on_ground: state.on_ground,
-        facing: state.facing,
-        broken_bridges: mask_to_indices(state.broken_bridges, world.bridge_count),
-        just_broken_bridges: mask_to_indices(state.just_broken_bridges, world.bridge_count),
-        fakes_triggered: state.fakes_triggered,
-        respawn_count: state.respawn_count,
-        exited: state.exited,
-        exit_tick: state.exit_tick,
-        timed_out: state.timed_out,
-        state_hash,
-    }
-}
-
-fn snapshot_world(world: &World) -> WorldSnapshot {
-    let stars = world
-        .stars()
-        .iter()
-        .map(|s| StarDto { x: s.x, y: s.y })
-        .collect();
-
-    let bridges = world
-        .bridges()
-        .iter()
-        .enumerate()
-        .map(|(i, b)| {
-            let idx = i as u8;
-            let (x1_fp, y1_fp, x2_fp, y2_fp) = world.bridge_segment_fp(idx);
-            BridgeDto {
-                index: idx,
-                from: b.from,
-                to: b.to,
-                x1_fp,
-                y1_fp,
-                x2_fp,
-                y2_fp,
-            }
-        })
-        .collect();
-
-    WorldSnapshot {
-        width_px: WORLD_WIDTH_PX,
-        height_px: WORLD_HEIGHT_PX,
-        fp_scale: FP,
-        tick_rate: TICK_RATE,
-        max_ticks: world.max_ticks,
-        star_ledge_half_w_px: STAR_LEDGE_HALF_W_PX,
-        runner_half_w_px: RUNNER_HALF_W_PX,
-        runner_height_px: RUNNER_HEIGHT_PX,
-        start_star: world.start_star,
-        exit_star: world.exit_star,
-        stars,
-        bridges,
-    }
-}
-
-/// Initializes a new round with the hardcoded constellation and returns the initial state.
-#[wasm_bindgen]
-pub fn new_round() -> Result<JsValue, JsValue> {
-    ACTIVE_ROUND.with(|cell| {
-        let mut round = cell.borrow_mut();
-        *round = ActiveRound::new();
-        serde_wasm_bindgen::to_value(&snapshot_state(&round.world, &round.state))
-            .map_err(|e| JsValue::from_str(&e.to_string()))
-    })
-}
-
-/// Advances the active round by one tick using `input` bitflags and returns the new state.
-#[wasm_bindgen]
-pub fn step(input: u8) -> Result<JsValue, JsValue> {
-    ACTIVE_ROUND.with(|cell| {
-        let mut round = cell.borrow_mut();
-        round.state = sim_step(&round.world, &round.state, input);
-        serde_wasm_bindgen::to_value(&snapshot_state(&round.world, &round.state))
-            .map_err(|e| JsValue::from_str(&e.to_string()))
-    })
-}
-
-/// Returns the current round state snapshot.
-#[wasm_bindgen]
-pub fn get_state() -> Result<JsValue, JsValue> {
-    ACTIVE_ROUND.with(|cell| {
-        let round = cell.borrow();
-        serde_wasm_bindgen::to_value(&snapshot_state(&round.world, &round.state))
-            .map_err(|e| JsValue::from_str(&e.to_string()))
-    })
-}
-
-/// Returns the static geometry of the active world for rendering.
-#[wasm_bindgen]
-pub fn get_world() -> Result<JsValue, JsValue> {
-    ACTIVE_ROUND.with(|cell| {
-        let round = cell.borrow();
-        serde_wasm_bindgen::to_value(&snapshot_world(&round.world))
-            .map_err(|e| JsValue::from_str(&e.to_string()))
-    })
-}
-
-/// Replays a recorded per-tick input log from tick 0 on the active world and returns the final state.
-#[wasm_bindgen]
-pub fn replay_log(inputs: &[u8]) -> Result<JsValue, JsValue> {
-    ACTIVE_ROUND.with(|cell| {
-        let round = cell.borrow();
-        let final_state = replay(&round.world, inputs);
-        serde_wasm_bindgen::to_value(&snapshot_state(&round.world, &final_state))
-            .map_err(|e| JsValue::from_str(&e.to_string()))
-    })
 }

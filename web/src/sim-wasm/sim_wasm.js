@@ -1,11 +1,209 @@
 /* @ts-self-types="./sim_wasm.d.ts" */
 
 /**
- * Returns the current round state snapshot.
+ * A bot's drawing for one round, plus what it remembers when it runs.
+ */
+export class BotPlan {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        BotPlanFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_botplan_free(ptr, 0);
+    }
+    /**
+     * @returns {Uint8Array}
+     */
+    drawing() {
+        const ret = wasm.botplan_drawing(this.__wbg_ptr);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * @param {Uint8Array | number[]} map
+     * @param {number} memory
+     * @param {number} mischief
+     * @param {number} seed
+     */
+    constructor(map, memory, mischief, seed) {
+        const val2 = +memory;
+        const val3 = +mischief;
+        const val4 = +seed;
+        const ptr0 = passArray8ToWasm0(map, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.botplan_new(ptr0, len0, val2, val3, val4);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        BotPlanFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Plays the whole round and returns one input byte per tick.
+     * @param {Sky} sky
+     * @param {number} seed
+     * @returns {Uint8Array}
+     */
+    run(sky, seed) {
+        _assertClass(sky, Sky);
+        const ret = wasm.botplan_run(this.__wbg_ptr, sky.__wbg_ptr, seed);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+}
+if (Symbol.dispose) BotPlan.prototype[Symbol.dispose] = BotPlan.prototype.free;
+
+/**
+ * One runner on a [`Sky`]. The browser owns one per player and steps them independently.
+ */
+export class Runner {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        RunnerFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_runner_free(ptr, 0);
+    }
+    /**
+     * @returns {string}
+     */
+    hash() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.runner_hash(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @param {Sky} sky
+     */
+    constructor(sky) {
+        _assertClass(sky, Sky);
+        const ret = wasm.runner_new(sky.__wbg_ptr);
+        this.__wbg_ptr = ret;
+        RunnerFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * `[tick, x, y, vx, vy, surface, facing, selected, crumbling, broken low, broken high,
+     * respawns, exit tick, over]`. A flat array because this is read for every runner, every tick.
+     * `surface` is 0 in the air, 1 on a star, 2 on a bridge; missing bridges are -1.
+     * @returns {Int32Array}
+     */
+    state() {
+        const ret = wasm.runner_state(this.__wbg_ptr);
+        var v1 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * @param {number} input
+     */
+    step(input) {
+        wasm.runner_step(this.__wbg_ptr, input);
+    }
+}
+if (Symbol.dispose) Runner.prototype[Symbol.dispose] = Runner.prototype.free;
+
+/**
+ * The overlaid sky everyone runs on. `drawings` has one entry per seat, empty for a forfeit.
+ */
+export class Sky {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        SkyFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_sky_free(ptr, 0);
+    }
+    /**
+     * Geometry only: which bridges are real stays out of the render path until the round ends.
+     * @returns {any}
+     */
+    bridges() {
+        const ret = wasm.sky_bridges(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * @param {Uint8Array | number[]} map
+     * @param {Uint8Array[]} drawings
+     */
+    constructor(map, drawings) {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passArray8ToWasm0(map, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArrayJsValueToWasm0(drawings, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__externref_drop_slice(ptr1, len1); wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.sky_new(ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        SkyFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Scores the round from each seat's packed input log.
+     * @param {Uint8Array[]} logs
+     * @returns {any}
+     */
+    score(logs) {
+        const ptr0 = passArrayJsValueToWasm0(logs, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.sky_score(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * For the results screen: which bridges held, and who drew each one (bit per seat).
+     * @returns {any}
+     */
+    truth() {
+        const ret = wasm.sky_truth(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+}
+if (Symbol.dispose) Sky.prototype[Symbol.dispose] = Sky.prototype.free;
+
+/**
+ * @param {Uint8Array | number[]} map
  * @returns {any}
  */
-export function get_state() {
-    const ret = wasm.get_state();
+export function describe_map(map) {
+    const ptr0 = passArray8ToWasm0(map, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.describe_map(ptr0, len0);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }
@@ -13,59 +211,69 @@ export function get_state() {
 }
 
 /**
- * Returns the static geometry of the active world for rendering.
- * @returns {any}
+ * Turns a flat `[a, b, a, b, ...]` list into the canonical bytes that get sealed.
+ * @param {Uint8Array | number[]} map
+ * @param {Uint8Array | number[]} edges
+ * @returns {Uint8Array}
  */
-export function get_world() {
-    const ret = wasm.get_world();
-    if (ret[2]) {
-        throw takeFromExternrefTable0(ret[1]);
+export function encode_drawing(map, edges) {
+    let ptr0, len0, ptr1, len1;
+    try {
+        ptr0 = passArray8ToWasm0(map, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArray8ToWasm0(edges, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
     }
-    return takeFromExternrefTable0(ret[0]);
+    const ret = wasm.encode_drawing(ptr0, len0, ptr1, len1);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v3 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v3;
 }
 
 /**
- * Initializes a new round with the hardcoded constellation and returns the initial state.
- * @returns {any}
+ * Derives a round's map from its seed, exactly as the contract does.
+ * @param {Uint8Array | number[]} seed
+ * @returns {Uint8Array}
  */
-export function new_round() {
-    const ret = wasm.new_round();
-    if (ret[2]) {
-        throw takeFromExternrefTable0(ret[1]);
+export function generate_map(seed) {
+    const ptr0 = passArray8ToWasm0(seed, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.generate_map(ptr0, len0);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
     }
-    return takeFromExternrefTable0(ret[0]);
+    var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v2;
 }
 
 /**
- * Replays a recorded per-tick input log from tick 0 on the active world and returns the final state.
+ * Packs one-byte-per-tick inputs into the run-length form the contract replays.
  * @param {Uint8Array | number[]} inputs
- * @returns {any}
+ * @returns {Uint8Array}
  */
-export function replay_log(inputs) {
+export function pack_log(inputs) {
     const ptr0 = passArray8ToWasm0(inputs, wasm.__wbindgen_malloc);
     const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.replay_log(ptr0, len0);
-    if (ret[2]) {
-        throw takeFromExternrefTable0(ret[1]);
-    }
-    return takeFromExternrefTable0(ret[0]);
-}
-
-/**
- * Advances the active round by one tick using `input` bitflags and returns the new state.
- * @param {number} input
- * @returns {any}
- */
-export function step(input) {
-    const ret = wasm.step(input);
-    if (ret[2]) {
-        throw takeFromExternrefTable0(ret[1]);
-    }
-    return takeFromExternrefTable0(ret[0]);
+    const ret = wasm.pack_log(ptr0, len0);
+    var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v2;
 }
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
+        __wbg_Error_208446807d0d1e30: function(arg0, arg1) {
+            const ret = Error(getStringFromWasm0(arg0, arg1));
+            return ret;
+        },
         __wbg_String_8564e559799eccda: function(arg0, arg1) {
             const ret = String(arg1);
             const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -76,6 +284,10 @@ function __wbg_get_imports() {
         __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
         },
+        __wbg_length_186163212ffe79c3: function(arg0) {
+            const ret = arg0.length;
+            return ret;
+        },
         __wbg_new_37eb45aaf5eeb820: function() {
             const ret = new Array();
             return ret;
@@ -83,6 +295,9 @@ function __wbg_get_imports() {
         __wbg_new_cd4348290afae586: function() {
             const ret = new Object();
             return ret;
+        },
+        __wbg_prototypesetcall_13162965d1fe7aa3: function(arg0, arg1, arg2) {
+            Uint8Array.prototype.set.call(getArrayU8FromWasm0(arg0, arg1), arg2);
         },
         __wbg_set_d2d33b52458e984a: function(arg0, arg1, arg2) {
             arg0[arg1 >>> 0] = arg2;
@@ -115,12 +330,52 @@ function __wbg_get_imports() {
     };
 }
 
+const BotPlanFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_botplan_free(ptr, 1));
+const RunnerFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_runner_free(ptr, 1));
+const SkyFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_sky_free(ptr, 1));
+
+function addToExternrefTable0(obj) {
+    const idx = wasm.__externref_table_alloc();
+    wasm.__wbindgen_externrefs.set(idx, obj);
+    return idx;
+}
+
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
+}
+
+function getArrayI32FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getInt32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
+
+function getArrayU8FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
+}
+
 let cachedDataViewMemory0 = null;
 function getDataViewMemory0() {
     if (cachedDataViewMemory0 === null || cachedDataViewMemory0.buffer.detached === true || (cachedDataViewMemory0.buffer.detached === undefined && cachedDataViewMemory0.buffer !== wasm.memory.buffer)) {
         cachedDataViewMemory0 = new DataView(wasm.memory.buffer);
     }
     return cachedDataViewMemory0;
+}
+
+let cachedInt32ArrayMemory0 = null;
+function getInt32ArrayMemory0() {
+    if (cachedInt32ArrayMemory0 === null || cachedInt32ArrayMemory0.byteLength === 0) {
+        cachedInt32ArrayMemory0 = new Int32Array(wasm.memory.buffer);
+    }
+    return cachedInt32ArrayMemory0;
 }
 
 function getStringFromWasm0(ptr, len) {
@@ -140,6 +395,16 @@ function passArray8ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 1, 1) >>> 0;
     getUint8ArrayMemory0().set(arg, ptr / 1);
     WASM_VECTOR_LEN = arg.length;
+    return ptr;
+}
+
+function passArrayJsValueToWasm0(array, malloc) {
+    const ptr = malloc(array.length * 4, 4) >>> 0;
+    for (let i = 0; i < array.length; i++) {
+        const add = addToExternrefTable0(array[i]);
+        getDataViewMemory0().setUint32(ptr + 4 * i, add, true);
+    }
+    WASM_VECTOR_LEN = array.length;
     return ptr;
 }
 
@@ -221,6 +486,7 @@ function __wbg_finalize_init(instance, module) {
     wasm = instance.exports;
     wasmModule = module;
     cachedDataViewMemory0 = null;
+    cachedInt32ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
     wasm.__wbindgen_start();
     return wasm;
