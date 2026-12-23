@@ -1,16 +1,23 @@
+//! Trust Fall's rules: maps, drawings, physics and scoring.
+//!
+//! The same code runs natively (tests, bots, server), in the browser (WASM) and inside the
+//! Soroban contract, so it must stay `no_std`, integer-only and free of unordered iteration.
 #![no_std]
 
+pub mod drawing;
 pub mod hash;
-pub mod level;
+pub mod log;
+pub mod map;
 pub mod physics;
+pub mod rng;
+pub mod score;
+pub mod world;
 
+pub use drawing::{Drawing, DrawingError, MAX_DRAWN};
 pub use hash::{StateHasher, hash_to_hex_bytes};
-pub use level::hardcoded_world;
-pub use physics::{
-    AIR_ACCEL, AIR_DRAG, Bridge, COYOTE_TICKS, DEFAULT_MAX_TICKS, EXIT_DEPTH_BELOW, EXIT_HALF_W,
-    EXIT_HEIGHT_ABOVE, FP, GRAVITY, GROUND_ACCEL, GROUND_FRICTION, GroundSurface, INPUT_JUMP,
-    INPUT_LEFT, INPUT_RIGHT, JUMP_BUFFER_TICKS, JUMP_VEL, KILL_Y, MAX_BRIDGES, MAX_FALL_SPEED,
-    MAX_RUN_SPEED, MAX_STARS, RUNNER_HALF_W, RUNNER_HALF_W_PX, RUNNER_HEIGHT, RUNNER_HEIGHT_PX,
-    RoundState, STAR_LEDGE_HALF_W, STAR_LEDGE_HALF_W_PX, Star, TICK_RATE, WORLD_HEIGHT,
-    WORLD_HEIGHT_PX, WORLD_WIDTH, WORLD_WIDTH_PX, World, isqrt_u64, replay, state_hash, step,
-};
+pub use log::{LogError, pack, replay_packed};
+pub use map::{MAX_REAL, STAR_COUNT, Star, StarMap};
+pub use physics::*;
+pub use rng::Rng;
+pub use score::{MAX_PLAYERS, RoundScore, RunResult, score_round};
+pub use world::{Bridge, MAX_BRIDGES, World};
