@@ -2,6 +2,7 @@
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
 export const __wbg_botplan_free: (a: number, b: number) => void;
+export const __wbg_localroom_free: (a: number, b: number) => void;
 export const __wbg_runner_free: (a: number, b: number) => void;
 export const __wbg_sky_free: (a: number, b: number) => void;
 export const botplan_drawing: (a: number) => [number, number];
@@ -10,11 +11,16 @@ export const botplan_run: (a: number, b: number, c: number) => [number, number];
 export const describe_map: (a: number, b: number) => [number, number, number];
 export const encode_drawing: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const generate_map: (a: number, b: number) => [number, number, number, number];
+export const localroom_handle: (a: number, b: number, c: number, d: number) => [number, number];
+export const localroom_new: (a: number, b: number, c: number) => number;
+export const localroom_snapshot: (a: number, b: number) => [number, number];
+export const localroom_tick: (a: number, b: number) => number;
 export const pack_log: (a: number, b: number) => [number, number];
 export const runner_hash: (a: number) => [number, number];
 export const runner_new: (a: number) => number;
 export const runner_state: (a: number) => [number, number];
 export const runner_step: (a: number, b: number) => void;
+export const seal_hash: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
 export const sky_bridges: (a: number) => [number, number, number];
 export const sky_new: (a: number, b: number, c: number, d: number) => [number, number, number];
 export const sky_score: (a: number, b: number, c: number) => [number, number, number];

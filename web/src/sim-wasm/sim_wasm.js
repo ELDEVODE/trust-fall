@@ -60,6 +60,78 @@ export class BotPlan {
 if (Symbol.dispose) BotPlan.prototype[Symbol.dispose] = BotPlan.prototype.free;
 
 /**
+ * A match against bots, run entirely in this browser by the same state machine the server uses.
+ */
+export class LocalRoom {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        LocalRoomFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_localroom_free(ptr, 0);
+    }
+    /**
+     * Applies one JSON message from the only human here. Returns why it was refused, if it was.
+     * @param {string} message
+     * @param {number} now
+     * @returns {string | undefined}
+     */
+    handle(message, now) {
+        const val2 = +now;
+        const ptr0 = passStringToWasm0(message, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.localroom_handle(this.__wbg_ptr, ptr0, len0, val2);
+        let v3;
+        if (ret[0] !== 0) {
+            v3 = getStringFromWasm0(ret[0], ret[1]);
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v3;
+    }
+    /**
+     * @param {string} name
+     * @param {number} rounds
+     */
+    constructor(name, rounds) {
+        const val2 = +rounds;
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.localroom_new(ptr0, len0, val2);
+        this.__wbg_ptr = ret;
+        LocalRoomFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * @param {number} now
+     * @returns {string}
+     */
+    snapshot(now) {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.localroom_snapshot(this.__wbg_ptr, now);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @param {number} now
+     * @returns {boolean}
+     */
+    tick(now) {
+        const ret = wasm.localroom_tick(this.__wbg_ptr, now);
+        return ret !== 0;
+    }
+}
+if (Symbol.dispose) LocalRoom.prototype[Symbol.dispose] = LocalRoom.prototype.free;
+
+/**
  * One runner on a [`Sky`]. The browser owns one per player and steps them independently.
  */
 export class Runner {
@@ -267,6 +339,36 @@ export function pack_log(inputs) {
     wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
     return v2;
 }
+
+/**
+ * The hash that seals a drawing, byte for byte the contract's `seal_hash`.
+ * @param {number} match_id
+ * @param {number} round
+ * @param {number} seat
+ * @param {Uint8Array | number[]} drawing
+ * @param {Uint8Array | number[]} salt
+ * @returns {Uint8Array}
+ */
+export function seal_hash(match_id, round, seat, drawing, salt) {
+    const val3 = +match_id;
+    const val4 = +round;
+    const val5 = +seat;
+    let ptr0, len0, ptr1, len1;
+    try {
+        ptr0 = passArray8ToWasm0(drawing, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArray8ToWasm0(salt, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
+    }
+    const ret = wasm.seal_hash(val3, val4, val5, ptr0, len0, ptr1, len1);
+    var v6 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v6;
+}
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
@@ -333,6 +435,9 @@ function __wbg_get_imports() {
 const BotPlanFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_botplan_free(ptr, 1));
+const LocalRoomFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_localroom_free(ptr, 1));
 const RunnerFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_runner_free(ptr, 1));

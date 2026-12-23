@@ -16,6 +16,21 @@ export class BotPlan {
 }
 
 /**
+ * A match against bots, run entirely in this browser by the same state machine the server uses.
+ */
+export class LocalRoom {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Applies one JSON message from the only human here. Returns why it was refused, if it was.
+     */
+    handle(message: string, now: number): string | undefined;
+    constructor(name: string, rounds: number);
+    snapshot(now: number): string;
+    tick(now: number): boolean;
+}
+
+/**
  * One runner on a [`Sky`]. The browser owns one per player and steps them independently.
  */
 export class Runner {
@@ -70,11 +85,17 @@ export function generate_map(seed: Uint8Array | number[]): Uint8Array;
  */
 export function pack_log(inputs: Uint8Array | number[]): Uint8Array;
 
+/**
+ * The hash that seals a drawing, byte for byte the contract's `seal_hash`.
+ */
+export function seal_hash(match_id: number, round: number, seat: number, drawing: Uint8Array | number[], salt: Uint8Array | number[]): Uint8Array;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_botplan_free: (a: number, b: number) => void;
+    readonly __wbg_localroom_free: (a: number, b: number) => void;
     readonly __wbg_runner_free: (a: number, b: number) => void;
     readonly __wbg_sky_free: (a: number, b: number) => void;
     readonly botplan_drawing: (a: number) => [number, number];
@@ -83,11 +104,16 @@ export interface InitOutput {
     readonly describe_map: (a: number, b: number) => [number, number, number];
     readonly encode_drawing: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly generate_map: (a: number, b: number) => [number, number, number, number];
+    readonly localroom_handle: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly localroom_new: (a: number, b: number, c: number) => number;
+    readonly localroom_snapshot: (a: number, b: number) => [number, number];
+    readonly localroom_tick: (a: number, b: number) => number;
     readonly pack_log: (a: number, b: number) => [number, number];
     readonly runner_hash: (a: number) => [number, number];
     readonly runner_new: (a: number) => number;
     readonly runner_state: (a: number) => [number, number];
     readonly runner_step: (a: number, b: number) => void;
+    readonly seal_hash: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
     readonly sky_bridges: (a: number) => [number, number, number];
     readonly sky_new: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly sky_score: (a: number, b: number, c: number) => [number, number, number];

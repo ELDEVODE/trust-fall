@@ -1,6 +1,7 @@
 //! Browser bindings for the sim and the bots. No game rules live here.
 
 use bots::{Beliefs, Personality};
+use room::{ClientMsg, Room};
 use serde::Serialize;
 use sim::map::MAP_BYTES;
 use sim::{
@@ -276,4 +277,47 @@ pub fn pack_log(inputs: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     pack(inputs, |input, ticks| out.extend([input, ticks]));
     out
+}
+
+/// A match against bots, run entirely in this browser by the same state machine the server uses.
+#[wasm_bindgen]
+pub struct LocalRoom {
+    room: Room,
+}
+
+#[wasm_bindgen]
+impl LocalRoom {
+    #[wasm_bindgen(constructor)]
+    pub fn new(name: &str, rounds: u32) -> Self {
+        let mut room = Room::new(String::new(), rounds);
+        room.join(name, "local".into())
+            .expect("an empty room has a free seat");
+        Self { room }
+    }
+
+    /// Applies one JSON message from the only human here. Returns why it was refused, if it was.
+    pub fn handle(&mut self, message: &str, now: f64) -> Option<String> {
+        let message: ClientMsg = match serde_json::from_str(message) {
+            Ok(message) => message,
+            Err(e) => return Some(e.to_string()),
+        };
+        self.room
+            .handle(0, message, now as u64)
+            .err()
+            .map(|refusal| format!("{refusal:?}"))
+    }
+
+    pub fn tick(&mut self, now: f64) -> bool {
+        self.room.tick(now as u64)
+    }
+
+    pub fn snapshot(&self, now: f64) -> String {
+        serde_json::to_string(&self.room.snapshot(now as u64)).expect("snapshots always serialize")
+    }
+}
+
+/// The hash that seals a drawing, byte for byte the contract's `seal_hash`.
+#[wasm_bindgen]
+pub fn seal_hash(match_id: u32, round: u32, seat: u32, drawing: &[u8], salt: &[u8]) -> Vec<u8> {
+    room::seal_hash(match_id, round, seat, drawing, salt)
 }

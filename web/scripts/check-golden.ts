@@ -26,6 +26,8 @@ for (const line of lines.trim().split('\n')) {
   if (!ok) failed += 1;
 }
 if (failed > 0) {
-  console.error(`${failed} golden vector(s) differ: run \`bun run build:wasm\``);
+  console.error(
+    `${failed} golden vector(s) differ: run \`bun run build:wasm\``,
+  );
   process.exit(1);
 }
