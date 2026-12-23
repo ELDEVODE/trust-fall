@@ -1,214 +1,146 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
-import './App.css';
-import { RunScene, type HudState, type RoundEndSummary } from './game/RunScene';
+import { isMuted, setMuted, unlockAudio } from './audio';
+import { Match } from './match/match';
+import { localTransport, serverTransport } from './match/transport';
+import { Stage } from './scene/stage';
+import { loadSim } from './sim';
+import { Game } from './ui/Game';
+import { Sound } from './ui/icons';
+import { Landing } from './ui/Landing';
 
-function formatCountdown(
-  tick: number,
-  maxTicks: number,
-  tickRate: number,
-): string {
-  const remainingTicks = Math.max(0, maxTicks - tick);
-  const remainingSec = Math.ceil(remainingTicks / tickRate);
-  const mins = Math.floor(remainingSec / 60);
-  const secs = remainingSec % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
+const Verify = lazy(() => import('./ui/Verify'));
+
+const ROUNDS = 5;
+
+type Route =
+  { page: 'home'; code: string } | { page: 'verify'; matchId: number | null };
+
+function readRoute(): Route {
+  const [page, value = ''] = location.hash.replace(/^#\/?/, '').split('/');
+  if (page === 'verify') {
+    return { page: 'verify', matchId: Number.parseInt(value, 10) || null };
+  }
+  return { page: 'home', code: page === 'join' ? value.toUpperCase() : '' };
 }
 
-export default function App() {
-  const canvasHostRef = useRef<HTMLDivElement | null>(null);
-  const sceneRef = useRef<RunScene | null>(null);
+export function App() {
+  const [route, setRoute] = useState(readRoute);
+  useEffect(() => {
+    const update = () => setRoute(readRoute());
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
 
-  const [hud, setHud] = useState<HudState>({
-    tick: 0,
-    maxTicks: 1500,
-    tickRate: 60,
-    fakesTriggered: 0,
-    respawnCount: 0,
-    stateHash: '0000000000000000',
-  });
-  const [summary, setSummary] = useState<RoundEndSummary | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  if (route.page === 'verify') {
+    return (
+      <Suspense fallback={null}>
+        <Verify matchId={route.matchId} />
+      </Suspense>
+    );
+  }
+  return <Play code={route.code} />;
+}
+
+function Play({ code }: { code: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [match, setMatch] = useState<Match | null>(null);
+  const [problem, setProblem] = useState('');
+  const [muted, setMutedState] = useState(isMuted);
 
   useEffect(() => {
-    const host = canvasHostRef.current;
-    if (!host) {
-      return;
-    }
-
-    const scene = new RunScene(host, {
-      onHudUpdate: (nextHud) => {
-        setHud(nextHud);
-      },
-      onRoundEnd: (roundSummary) => {
-        setSummary(roundSummary);
-      },
-    });
-    sceneRef.current = scene;
-
-    scene.start().catch((err: unknown) => {
-      const message = err instanceof Error ? err.message : String(err);
-      setError(message);
-    });
-
-    const handleRestartShortcut = (event: KeyboardEvent) => {
-      if (event.code === 'KeyR' && !event.repeat) {
-        setSummary(null);
-      }
-    };
-    window.addEventListener('keydown', handleRestartShortcut);
-
+    let current: Stage | null = null;
+    let gone = false;
+    void loadSim()
+      .then(() => Stage.create(host.current!))
+      .then((created) => {
+        current = created;
+        if (gone) {
+          created.dispose();
+          return;
+        }
+        created.attract();
+        setStage(created);
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        setProblem('This browser could not start the game (WebGL is needed).');
+      });
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
     return () => {
-      window.removeEventListener('keydown', handleRestartShortcut);
-      scene.destroy();
-      sceneRef.current = null;
+      gone = true;
+      current?.dispose();
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
     };
   }, []);
 
-  const handleRestart = useCallback(() => {
-    setSummary(null);
-    sceneRef.current?.restart();
-  }, []);
+  const leave = useCallback(
+    (reason = '') => {
+      setMatch((old) => {
+        old?.dispose();
+        return null;
+      });
+      setProblem(reason);
+      if (location.hash) history.replaceState(null, '', location.pathname);
+      stage?.attract();
+    },
+    [stage],
+  );
 
-  const timerText = formatCountdown(hud.tick, hud.maxTicks, hud.tickRate);
-  const isLowTime =
-    hud.maxTicks - hud.tick <= 5 * hud.tickRate && !summary?.exited;
+  const open = async (name: string, lobby: string | null) => {
+    if (!stage) return;
+    unlockAudio();
+    setProblem('');
+    // The Stellar SDK is large, so it only loads once someone actually plays.
+    const referee = await import('./chain/stellar')
+      .then((chain) => chain.openReferee())
+      .catch(() => null);
+    const created = new Match(stage, referee, (events) =>
+      lobby === null
+        ? localTransport(name, ROUNDS, events)
+        : serverTransport(name, lobby, events),
+    );
+    created.onRefused = leave;
+    setMatch(created);
+    // Lets the browser tests read the match. Not present in production builds.
+    if (import.meta.env.DEV) Object.assign(window, { match: created, stage });
+  };
 
   return (
-    <main className="game-shell">
-      <div ref={canvasHostRef} className="canvas-host" />
-
-      {/* Top HUD matching docs/images/run-phase-target.jpg */}
-      <header className="hud-bar">
-        <div className="hud-left">
-          <div className="status-chip">
-            <span className="status-check" aria-hidden="true">
-              ✓
-            </span>
-            <span>Deterministic WASM Sim</span>
-          </div>
-        </div>
-
-        <div className="hud-center">
-          <div
-            className={`round-panel ${isLowTime ? 'round-panel--urgent' : ''}`}
-          >
-            <span className="round-label">ROUND 1/1</span>
-            <span className="timer-divider" aria-hidden="true">
-              ⏱
-            </span>
-            <span className="timer-value">{timerText}</span>
-          </div>
-        </div>
-
-        <div className="hud-right">
-          <div className="player-tag player-tag--cyan">
-            <span>[P1] CYN</span>
-            <span className="tag-stat">FAKES: {hud.fakesTriggered}</span>
-            <span className="tag-stat">FALLS: {hud.respawnCount}</span>
-          </div>
-          <button type="button" className="restart-btn" onClick={handleRestart}>
-            Restart (R)
-          </button>
-        </div>
-      </header>
-
-      {/* Bottom subtle controls & live telemetry bar */}
-      <footer className="controls-bar">
-        <span>
-          <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> Run
-        </span>
-        <span className="controls-dot">·</span>
-        <span>
-          <kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> Jump
-        </span>
-        <span className="controls-dot">·</span>
-        <span>
-          <kbd>R</kbd> Restart
-        </span>
-        <span className="controls-dot">·</span>
-        <span className="telemetry">
-          Tick {hud.tick} · <code>0x{hud.stateHash}</code>
-        </span>
-      </footer>
-
-      {error && (
-        <div className="overlay-backdrop">
-          <section className="result-card">
-            <h2 className="result-title result-title--error">WASM Sim Error</h2>
-            <p className="result-subtitle">{error}</p>
-          </section>
-        </div>
+    <div className="game">
+      <div className="stage" ref={host} />
+      {match ? (
+        <Game match={match} onLeave={leave} />
+      ) : (
+        <Landing
+          ready={stage !== null}
+          code={code}
+          problem={problem}
+          onSolo={(name) => void open(name, null)}
+          onLobby={(name, lobby) => void open(name, lobby)}
+        />
       )}
-
-      {summary && (
-        <div className="overlay-backdrop">
-          <section
-            className="result-card"
-            role="dialog"
-            aria-label="Round Result"
-          >
-            <h2
-              className={`result-title ${summary.exited ? 'result-title--gold' : ''}`}
-            >
-              {summary.exited ? 'Exit Reached!' : 'Time Up!'}
-            </h2>
-            <p className="result-subtitle">
-              {summary.exited
-                ? `Completed in ${(summary.exitTick / summary.tickRate).toFixed(2)}s (${summary.exitTick} ticks)`
-                : 'The 25-second round timer expired before reaching the exit portal.'}
-            </p>
-
-            <dl className="result-grid">
-              <div className="result-row">
-                <dt>Input Log Length</dt>
-                <dd className="mono-val">
-                  {summary.inputLogLength} ticks (bytes)
-                </dd>
-              </div>
-              <div className="result-row">
-                <dt>Final State Hash</dt>
-                <dd className="mono-val mono-val--gold">
-                  0x{summary.stateHash}
-                </dd>
-              </div>
-              <div className="result-row">
-                <dt>Replay Check</dt>
-                <dd
-                  className={
-                    summary.replayMatches ? 'verify-ok' : 'verify-fail'
-                  }
-                >
-                  {summary.replayMatches
-                    ? '✓ Bit-identical WASM replay'
-                    : `✗ Mismatch (0x${summary.replayHash})`}
-                </dd>
-              </div>
-              <div className="result-row">
-                <dt>Fake Bridges Broken</dt>
-                <dd>{summary.fakesTriggered}</dd>
-              </div>
-              <div className="result-row">
-                <dt>Respawns</dt>
-                <dd>{summary.respawnCount}</dd>
-              </div>
-            </dl>
-
-            <p className="console-hint">
-              Input log length and final hash have also been printed to the
-              browser console.
-            </p>
-
-            <button
-              type="button"
-              className="play-again-btn"
-              onClick={handleRestart}
-            >
-              Play Again (R)
-            </button>
-          </section>
-        </div>
-      )}
-    </main>
+      <button
+        type="button"
+        className="btn btn--icon sound"
+        aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+        onClick={() => {
+          setMuted(!muted);
+          setMutedState(!muted);
+        }}
+      >
+        <Sound muted={muted} />
+      </button>
+    </div>
   );
 }

@@ -1,0 +1,516 @@
+{
+  "frames": {
+    "glow": {
+      "frame": {
+        "x": 6,
+        "y": 6,
+        "w": 384,
+        "h": 384
+      },
+      "sourceSize": {
+        "w": 384,
+        "h": 384
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 384,
+        "h": 384
+      }
+    },
+    "star": {
+      "frame": {
+        "x": 396,
+        "y": 6,
+        "w": 300,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 300
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 300
+      }
+    },
+    "portalDisc": {
+      "frame": {
+        "x": 702,
+        "y": 6,
+        "w": 228,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 228,
+        "h": 300
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 228,
+        "h": 300
+      }
+    },
+    "portalSwirl": {
+      "frame": {
+        "x": 6,
+        "y": 396,
+        "w": 276,
+        "h": 276
+      },
+      "sourceSize": {
+        "w": 276,
+        "h": 276
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 276,
+        "h": 276
+      }
+    },
+    "sign": {
+      "frame": {
+        "x": 288,
+        "y": 396,
+        "w": 192,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 186
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 186
+      }
+    },
+    "head": {
+      "frame": {
+        "x": 486,
+        "y": 396,
+        "w": 132,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 120
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 132,
+        "h": 120
+      }
+    },
+    "sparkle": {
+      "frame": {
+        "x": 624,
+        "y": 396,
+        "w": 96,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 96
+      }
+    },
+    "torso": {
+      "frame": {
+        "x": 726,
+        "y": 396,
+        "w": 90,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 84
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 84
+      }
+    },
+    "truss": {
+      "frame": {
+        "x": 822,
+        "y": 396,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      }
+    },
+    "trussCap": {
+      "frame": {
+        "x": 900,
+        "y": 396,
+        "w": 21,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 21,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 72
+      }
+    },
+    "trussReal": {
+      "frame": {
+        "x": 927,
+        "y": 396,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      }
+    },
+    "trussCapReal": {
+      "frame": {
+        "x": 1005,
+        "y": 396,
+        "w": 21,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 21,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 72
+      }
+    },
+    "trussFake": {
+      "frame": {
+        "x": 1032,
+        "y": 396,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      }
+    },
+    "trussCapFake": {
+      "frame": {
+        "x": 1110,
+        "y": 396,
+        "w": 21,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 21,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 72
+      }
+    },
+    "puff": {
+      "frame": {
+        "x": 6,
+        "y": 678,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      }
+    },
+    "arrow": {
+      "frame": {
+        "x": 84,
+        "y": 678,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      }
+    },
+    "ledge": {
+      "frame": {
+        "x": 162,
+        "y": 678,
+        "w": 300,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 300,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 300,
+        "h": 60
+      }
+    },
+    "shardA": {
+      "frame": {
+        "x": 468,
+        "y": 678,
+        "w": 60,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 60
+      }
+    },
+    "shardB": {
+      "frame": {
+        "x": 534,
+        "y": 678,
+        "w": 60,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 60
+      }
+    },
+    "portalBase": {
+      "frame": {
+        "x": 600,
+        "y": 678,
+        "w": 228,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 228,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 228,
+        "h": 60
+      }
+    },
+    "shin": {
+      "frame": {
+        "x": 834,
+        "y": 678,
+        "w": 54,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 54,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 54,
+        "h": 57
+      }
+    },
+    "foreArm": {
+      "frame": {
+        "x": 894,
+        "y": 678,
+        "w": 36,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 36,
+        "h": 54
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 54
+      }
+    },
+    "thigh": {
+      "frame": {
+        "x": 936,
+        "y": 678,
+        "w": 33,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 33,
+        "h": 48
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 33,
+        "h": 48
+      }
+    },
+    "knot": {
+      "frame": {
+        "x": 975,
+        "y": 678,
+        "w": 108,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 48
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 108,
+        "h": 48
+      }
+    },
+    "upperArm": {
+      "frame": {
+        "x": 1089,
+        "y": 678,
+        "w": 27,
+        "h": 45
+      },
+      "sourceSize": {
+        "w": 27,
+        "h": 45
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 27,
+        "h": 45
+      }
+    },
+    "eye": {
+      "frame": {
+        "x": 1122,
+        "y": 678,
+        "w": 42,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 42
+      }
+    },
+    "shardC": {
+      "frame": {
+        "x": 6,
+        "y": 756,
+        "w": 78,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 36
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 78,
+        "h": 36
+      }
+    },
+    "dot": {
+      "frame": {
+        "x": 90,
+        "y": 756,
+        "w": 24,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    }
+  },
+  "meta": {
+    "image": "atlas.png",
+    "scale": 3,
+    "size": {
+      "w": 1200,
+      "h": 798
+    }
+  }
+}
