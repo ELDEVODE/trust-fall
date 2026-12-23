@@ -9,7 +9,7 @@ import {
 
 import { isMuted, setMuted, unlockAudio } from './audio';
 import { Match } from './match/match';
-import { localTransport, serverTransport } from './match/transport';
+import { localTransport, savedSeat, serverTransport } from './match/transport';
 import { Stage } from './scene/stage';
 import { loadSim } from './sim';
 import { Game } from './ui/Game';
@@ -116,6 +116,15 @@ function Play({ code }: { code: string }) {
     // Lets the browser tests read the match. Not present in production builds.
     if (import.meta.env.DEV) Object.assign(window, { match: created, stage });
   };
+
+  // A reload in the middle of an online match goes straight back to it.
+  const rejoined = useRef(false);
+  useEffect(() => {
+    const seat = savedSeat();
+    if (!stage || !seat || rejoined.current) return;
+    rejoined.current = true;
+    void open('', seat.code);
+  });
 
   return (
     <div className="game">

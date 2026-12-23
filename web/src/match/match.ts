@@ -447,6 +447,15 @@ export class Match {
     };
     const isHost = host === me;
     if (matchId !== null) this.lastMatchId = matchId;
+    const chainSeat = seats[me].chainSeat;
+    if (
+      referee &&
+      phase !== 'lobby' &&
+      matchId !== null &&
+      chainSeat !== null
+    ) {
+      once('resume', () => referee.resume(matchId, chainSeat));
+    }
     if (phase === 'lobby') {
       if (snapshot.code === '') {
         once('solo', () => this.openSolo());
@@ -479,8 +488,10 @@ export class Match {
     if (isHost && wantsSky) {
       once(`sky-${round + 1}`, () => this.fetchSky(round + 1));
     }
-    if (isHost && phase === 'final' && matchId !== null) {
-      once('settle', () => referee?.settle());
+    if (phase === 'final' && matchId !== null && !snapshot.offline) {
+      once('settle', () =>
+        isHost ? referee?.settle() : referee?.awaitSettled(),
+      );
     }
   }
 
