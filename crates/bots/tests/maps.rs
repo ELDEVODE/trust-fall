@@ -186,3 +186,30 @@ fn better_memory_finishes_more_rounds_faster() {
         "memory barely helps: {sharp:?} vs {vague:?}"
     );
 }
+
+/// The bots a solo player meets, as set in `web/src/match/match.ts`.
+#[test]
+fn solo_bots_finish_most_rounds_but_fall_for_fakes() {
+    let personalities = [(85, 45), (72, 70), (62, 95)];
+    let (mut exits, mut falls, mut fooled, mut runs) = (0, 0, 0, 0);
+    for (n, map) in maps(2_000).enumerate() {
+        let mut rng = Rng::new(n as u64);
+        let plans = personalities
+            .map(|(memory, mischief)| draw(&map, Personality { memory, mischief }, &mut rng));
+        let drawings: Vec<_> = plans.iter().map(|(d, _)| Some(d.clone())).collect();
+        let world = World::new(&map, &drawings);
+        for (seat, (_, beliefs)) in plans.iter().enumerate() {
+            let end = replay(&world, &run(&world, beliefs, &mut rng));
+            exits += u32::from(end.exited);
+            falls += end.broken.count_ones();
+            fooled += (0..64)
+                .filter(|i| (end.broken >> i) & 1 == 1)
+                .filter(|i| world.bridges()[*i as usize].owners & !(1 << seat) != 0)
+                .count();
+            runs += 1;
+        }
+    }
+    println!("{runs} runs: {exits} exits, {falls} falls, {fooled} into a rival's fake");
+    assert!(exits * 100 > runs * 85, "only {exits} of {runs} finished");
+    assert!((runs / 2..runs * 2).contains(&falls), "{falls} falls");
+}

@@ -34,18 +34,33 @@ impl Beliefs {
     }
 }
 
+/// Chance, in percent, that a forgotten bridge is remembered in the wrong place.
+const MISREMEMBER: u32 = 60;
+
 /// Watches the flash, forgets some of it, and draws the rest plus a few believable fakes.
 pub fn draw(map: &StarMap, personality: Personality, rng: &mut Rng) -> (Drawing, Beliefs) {
     let mut beliefs = Beliefs::default();
     for &edge in map.real() {
         if rng.chance(personality.memory) {
             beliefs.real.push(edge);
+            continue;
+        }
+        // Like people, bots often remember a line that was never there. They draw it in good
+        // faith, and later trust it with their own feet.
+        let wrong: Vec<Edge> = legal_edges(map)
+            .filter(|&(a, b)| !map.is_real(a, b) && !beliefs.real.contains(&(a, b)))
+            .filter(|&(a, b)| (a == edge.0) != (b == edge.1))
+            .collect();
+        if !wrong.is_empty() && rng.chance(MISREMEMBER) {
+            beliefs
+                .real
+                .push(wrong[rng.below(wrong.len() as u32) as usize]);
         }
     }
     let mut edges = beliefs.real.clone();
 
     let mut decoys: Vec<Edge> = legal_edges(map)
-        .filter(|&(a, b)| !map.is_real(a, b))
+        .filter(|&(a, b)| !map.is_real(a, b) && !beliefs.real.contains(&(a, b)))
         // A fake is only convincing if it hangs off the constellation.
         .filter(|&(a, b)| {
             map.real()
@@ -90,7 +105,7 @@ pub fn run(world: &World, beliefs: &Beliefs, rng: &mut Rng) -> Vec<u8> {
 }
 
 const BELIEVED: u32 = 10;
-const UNSURE: u32 = 30;
+const UNSURE: u32 = 14;
 const KNOWN_FAKE: u32 = 1_000;
 const UNREACHABLE: u32 = u32::MAX;
 
@@ -118,7 +133,7 @@ impl<'a> Runner<'a> {
                 } else if beliefs.real.contains(&edge) {
                     BELIEVED
                 } else {
-                    UNSURE + rng.below(25)
+                    UNSURE + rng.below(40)
                 }
             })
             .collect();
