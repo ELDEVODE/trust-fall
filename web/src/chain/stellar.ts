@@ -7,13 +7,17 @@ import { Buffer } from 'buffer';
 
 import { seal_hash } from '../sim-wasm/sim_wasm.js';
 import { trustFall } from './client';
-import { type Client, Errors } from './contract';
+import { type Client, Errors, type Record } from './contract';
+import { approve, currentAccount } from './passkey';
 import type { Referee, RefereeStep, SealedSeat, StepKind } from './referee';
 import { forgetFunding, openSession } from './session';
 
 const RETRY_MS = 1200;
 /** Longer than any deadline a step may have to wait for (see the contract's `*_SECONDS`). */
 const GIVE_UP_MS = 110_000;
+
+const SETTLE_POLL_MS = 3000;
+const SETTLE_POLLS = 12;
 
 /** The contract says "not yet": another player or the next ledger has to come first. */
 const NOT_YET = new Set(['WrongPhase', 'TooEarly']);
@@ -37,6 +41,11 @@ export function warmUp() {
   openSession().catch(() => {});
 }
 
+export async function recordOf(account: string | null): Promise<Record> {
+  const player = account ?? (await openSession()).publicKey();
+  return (await trustFall().get_record({ player })).result;
+}
+
 export function openReferee(): Referee {
   return new StellarReferee(openSession());
 }
@@ -56,6 +65,7 @@ class StellarReferee implements Referee {
   );
   private readonly sent = new Set<string>();
   private stopped = false;
+  private readonly account = currentAccount();
 
   constructor(private readonly session: Promise<Keypair>) {
     // Reported by whichever step needs the key first.
@@ -71,10 +81,9 @@ class StellarReferee implements Referee {
 
   async solo(rounds: number, bots: number) {
     const id = await this.submit('open', 0, async (client) => {
-      const me = await this.address();
       return client.solo({
-        host: me,
-        session: me,
+        host: await this.player(),
+        session: await this.address(),
         rounds,
         bots,
         salt: this.entrySalt,
@@ -86,10 +95,9 @@ class StellarReferee implements Referee {
 
   async create(rounds: number) {
     const id = await this.submit('open', 0, async (client) => {
-      const me = await this.address();
       return client.create({
-        host: me,
-        session: me,
+        host: await this.player(),
+        session: await this.address(),
         rounds,
         seal: this.entrySeal(),
       });
@@ -101,16 +109,20 @@ class StellarReferee implements Referee {
   async join(matchId: number) {
     this.matchId = matchId;
     const seat = await this.submit('join', 0, async (client) => {
-      const me = await this.address();
       return client.join({
         match_id: matchId,
-        player: me,
-        session: me,
+        player: await this.player(),
+        session: await this.address(),
         seal: this.entrySeal(),
       });
     });
     if (seat !== null) this.seat = seat;
     return seat;
+  }
+
+  resume(matchId: number, seat: number) {
+    this.matchId = matchId;
+    this.seat = seat;
   }
 
   async enter(bots: number | null) {
@@ -142,16 +154,23 @@ class StellarReferee implements Referee {
   // --- A round ---
 
   async drawSky(round: number) {
+    // Anyone may draw the sky, so it can already be there.
+    const drawn = await this.readSky(round);
+    if (drawn) return drawn;
     const seed = await this.submit('sky', round, (client) =>
       client.draw_sky({ match_id: this.matchId }),
     );
-    if (seed) return new Uint8Array(seed);
-    // Anyone may draw the sky, so somebody else can have been faster.
-    const drawn = await trustFall()
-      .get_round({ match_id: this.matchId, round })
-      .then((tx) => tx.result)
-      .catch(() => undefined);
-    return drawn ? new Uint8Array(drawn.seed) : null;
+    return seed ? new Uint8Array(seed) : this.readSky(round);
+  }
+
+  private async readSky(round: number): Promise<Uint8Array | null> {
+    try {
+      const query = { match_id: this.matchId, round };
+      const { result } = await trustFall().get_round(query);
+      return result ? new Uint8Array(result.seed) : null;
+    } catch {
+      return null;
+    }
   }
 
   commit(round: number, seals: SealedSeat[]) {
@@ -201,6 +220,23 @@ class StellarReferee implements Referee {
     );
   }
 
+  async awaitSettled() {
+    const update = this.addStep('settle', 0);
+    for (let i = 0; i < SETTLE_POLLS; i++) {
+      await delay(SETTLE_POLL_MS);
+      const game = await trustFall()
+        .get_match({ match_id: this.matchId })
+        .then((tx) => tx.result)
+        .catch(() => undefined);
+      if (game && game.winners.length > 0) {
+        update({ status: 'done' });
+        return;
+      }
+    }
+    // The host is gone. Settling is open to anyone.
+    await this.settle();
+  }
+
   giveUp() {
     this.stopped = true;
   }
@@ -219,6 +255,11 @@ class StellarReferee implements Referee {
     return true;
   }
 
+  /** Who gets the credit: the player's passkey account, or else this browser's own key. */
+  private async player() {
+    return this.account ?? (await this.address());
+  }
+
   private async address() {
     return (await this.session).publicKey();
   }
@@ -229,15 +270,7 @@ class StellarReferee implements Referee {
     round: number,
     call: Call<T>,
   ): Promise<T | null> {
-    const index = this.steps.length;
-    this.steps = [...this.steps, { kind, round, status: 'pending' }];
-    this.changed();
-    const update = (step: Partial<RefereeStep>) => {
-      this.steps = this.steps.map((s, i) =>
-        i === index ? { ...s, ...step } : s,
-      );
-      this.changed();
-    };
+    const update = this.addStep(kind, round);
     const job = this.queue.then(async () => {
       try {
         const { value, hash } = await this.send(call);
@@ -251,6 +284,19 @@ class StellarReferee implements Referee {
     });
     this.queue = job;
     return job;
+  }
+
+  /** Shows a step as pending and returns a way to update it. */
+  private addStep(kind: StepKind, round: number) {
+    const index = this.steps.length;
+    this.steps = [...this.steps, { kind, round, status: 'pending' }];
+    this.changed();
+    return (step: Partial<RefereeStep>) => {
+      this.steps = this.steps.map((s, i) =>
+        i === index ? { ...s, ...step } : s,
+      );
+      this.changed();
+    };
   }
 
   private async send<T>(call: Call<T>): Promise<{ value: T; hash: string }> {
@@ -272,6 +318,11 @@ class StellarReferee implements Referee {
         if (!NOT_YET.has(refusal)) throw new Error(refusal);
         await wait();
         continue;
+      }
+      // Only opening or joining a match needs the player's own approval.
+      const { account } = this;
+      if (account && tx.needsNonInvokerSigningBy().includes(account)) {
+        await approve(tx, account);
       }
       let sent;
       try {

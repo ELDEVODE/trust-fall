@@ -174,7 +174,7 @@ export class Bridges {
       });
     }
     const y = bridge.y1 + slope * (atX - bridge.x1);
-    effects.flash(atX, y, ICE_BRIGHT, 2.6);
+    effects.flash(atX, y, ICE_BRIGHT, 1.8);
     effects.burst(atX, y, {
       sprites: ['sparkle'],
       count: 12,

@@ -10,7 +10,7 @@ The target look for gameplay is docs/images/run-phase-target.jpg.
 ARCHITECTURE
 - crates/sim: no_std, fully deterministic, integer/fixed-point only, 60 ticks/s, per-tick input as u8 bitflags. Compiled native (tests), to WASM (browser), and into the contract.
 - contracts/trust_fall: Soroban, soroban-sdk 30. Lobby, commit/reveal, randomness = hash(all players' salts) + a later ledger value, with a reveal deadline where a no-show forfeits the round, constellation pick from the seed, submit_run which replays the sim, permissionless settle, an event for every step.
-- server: Rust, Axum + WebSockets, one tokio task per lobby, Postgres. It relays play only and is never the source of truth for results.
+- server: Rust, Axum + WebSockets, one tokio task per lobby, nothing stored. It relays play only and is never the source of truth for results.
 - web: Vite + TypeScript + Bun. React for screens, PixiJS for the game, Framer Motion for UI. Stellar JS SDK 17.x. Passkey smart account with one Face ID per match that creates a scoped, expiring session key, and sponsored fees.
 
 ART
@@ -20,7 +20,7 @@ ART
 - Art is cosmetic; hitboxes and physics come only from the sim.
 
 RULES
-- A winning run's replay must fit in one Soroban transaction (target under 1,500 ticks). Measure the cost on testnet.
+- A winning run's replay must fit in one Soroban transaction (at most 1,200 ticks). Measure the cost on testnet.
 - Property/fuzz tests proving the native sim and the contract sim give identical results.
 - Small PRs, each with tests and a clear description. Don't touch unrelated files.
 - Colours: the player's own lines are ice blue; gold is only for the real constellation, points and the exit portal.

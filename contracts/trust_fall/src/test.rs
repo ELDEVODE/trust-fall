@@ -151,6 +151,12 @@ fn a_full_match_settles_with_the_same_scores_the_game_shows() {
     let winners = table.client.settle(&table.id);
     let game = table.client.get_match(&table.id).unwrap();
 
+    // The host's record counts the host's own seat, not the bots they ran.
+    let record = table.client.get_record(&game.seats.get_unchecked(0).player);
+    assert_eq!(record.matches, 1);
+    assert_eq!(record.wins, winners.contains(0u32) as u32);
+    assert_eq!(record.points, game.totals.get_unchecked(0));
+
     let mut totals = [0; 4];
     for round in 1..=5 {
         let stored = table.client.get_round(&table.id, &round).unwrap();
