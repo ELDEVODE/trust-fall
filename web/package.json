@@ -11,14 +11,22 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:bindings": "scripts/build-bindings.sh",
+    "build:art": "bun art/pack.ts"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "buffer": "^6.0.3",
+    "motion": "^15.0.3",
     "pixi.js": "^8.23.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

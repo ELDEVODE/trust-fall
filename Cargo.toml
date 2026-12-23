@@ -1,4 +1,14 @@
 [workspace]
 resolver = "3"
-members = ["crates/sim", "crates/sim-wasm"]
+members = ["contracts/trust_fall", "crates/bots", "crates/room", "crates/sim", "crates/sim-wasm"]
 exclude = ["server"]
+
+[profile.contract]
+inherits = "release"
+opt-level = 3
+overflow-checks = true
+debug = 0
+strip = "symbols"
+panic = "abort"
+codegen-units = 1
+lto = true
