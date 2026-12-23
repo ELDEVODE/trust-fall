@@ -7,7 +7,8 @@ import { Buffer } from 'buffer';
 
 import { seal_hash } from '../sim-wasm/sim_wasm.js';
 import { trustFall } from './client';
-import { type Client, Errors } from './contract';
+import { type Client, Errors, type Record } from './contract';
+import { approve, currentAccount } from './passkey';
 import type { Referee, RefereeStep, SealedSeat, StepKind } from './referee';
 import { forgetFunding, openSession } from './session';
 
@@ -37,6 +38,11 @@ export function warmUp() {
   openSession().catch(() => {});
 }
 
+export async function recordOf(account: string | null): Promise<Record> {
+  const player = account ?? (await openSession()).publicKey();
+  return (await trustFall().get_record({ player })).result;
+}
+
 export function openReferee(): Referee {
   return new StellarReferee(openSession());
 }
@@ -56,6 +62,7 @@ class StellarReferee implements Referee {
   );
   private readonly sent = new Set<string>();
   private stopped = false;
+  private readonly account = currentAccount();
 
   constructor(private readonly session: Promise<Keypair>) {
     // Reported by whichever step needs the key first.
@@ -71,10 +78,9 @@ class StellarReferee implements Referee {
 
   async solo(rounds: number, bots: number) {
     const id = await this.submit('open', 0, async (client) => {
-      const me = await this.address();
       return client.solo({
-        host: me,
-        session: me,
+        host: await this.player(),
+        session: await this.address(),
         rounds,
         bots,
         salt: this.entrySalt,
@@ -86,10 +92,9 @@ class StellarReferee implements Referee {
 
   async create(rounds: number) {
     const id = await this.submit('open', 0, async (client) => {
-      const me = await this.address();
       return client.create({
-        host: me,
-        session: me,
+        host: await this.player(),
+        session: await this.address(),
         rounds,
         seal: this.entrySeal(),
       });
@@ -101,11 +106,10 @@ class StellarReferee implements Referee {
   async join(matchId: number) {
     this.matchId = matchId;
     const seat = await this.submit('join', 0, async (client) => {
-      const me = await this.address();
       return client.join({
         match_id: matchId,
-        player: me,
-        session: me,
+        player: await this.player(),
+        session: await this.address(),
         seal: this.entrySeal(),
       });
     });
@@ -219,6 +223,11 @@ class StellarReferee implements Referee {
     return true;
   }
 
+  /** Who gets the credit: the player's passkey account, or else this browser's own key. */
+  private async player() {
+    return this.account ?? (await this.address());
+  }
+
   private async address() {
     return (await this.session).publicKey();
   }
@@ -272,6 +281,11 @@ class StellarReferee implements Referee {
         if (!NOT_YET.has(refusal)) throw new Error(refusal);
         await wait();
         continue;
+      }
+      // Only opening or joining a match needs the player's own approval.
+      const { account } = this;
+      if (account && tx.needsNonInvokerSigningBy().includes(account)) {
+        await approve(tx, account);
       }
       let sent;
       try {

@@ -204,6 +204,15 @@ a {
 }
 
 /* Landing */
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 40px;
+  color: var(--muted);
+}
+
 .landing {
   display: flex;
   flex-direction: column;
@@ -865,7 +874,7 @@ kbd {
 
 .lede {
   max-width: 62ch;
-  margin-top: 10px;
+  margin: 10px 0 18px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -971,6 +980,18 @@ kbd {
 
   .logo {
     font-size: 54px;
+  }
+
+  .logo .fall {
+    display: inline-block;
+    padding-left: 0.22em;
+  }
+
+  .account {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    min-height: 0;
+    font-size: 14px;
   }
 
   .tagline {

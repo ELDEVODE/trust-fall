@@ -20,7 +20,7 @@ class RoomyServer extends rpc.Server {
   }
 }
 
-const server = new RoomyServer(RPC_URL);
+export const server = new RoomyServer(RPC_URL);
 
 /** Without a key the client can only read. */
 export function trustFall(key?: Keypair): Client {
