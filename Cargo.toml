@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["contracts/trust_fall", "crates/bots", "crates/sim", "crates/sim-wasm"]
+members = ["contracts/trust_fall", "crates/bots", "crates/room", "crates/sim", "crates/sim-wasm"]
 exclude = ["server"]
 
 [profile.contract]

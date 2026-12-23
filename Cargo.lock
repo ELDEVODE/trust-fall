@@ -1432,6 +1432,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "room"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "sim",
+]
+
+[[package]]
 name = "rustc_version"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1656,8 +1666,10 @@ version = "0.1.0"
 dependencies = [
  "bots",
  "js-sys",
+ "room",
  "serde",
  "serde-wasm-bindgen",
+ "serde_json",
  "sim",
  "wasm-bindgen",
 ]
